@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>Эмбер Mini App</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=Nunito:wght@400;600;700;800;900&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: New Year gift shop for students and couples, cosy and festive
+   IDEA a snowy New Year night lit by a garland; the gift mug glows on a snowdrift like a warm window
+   PICTURE the glowing mug on snow under a twinkling garland, filling as you choose; eye colours as glass baubles
+   COLOUR night #0d1d42 → #16356f, snow #f4f8ff, mandarin #ff7a1f (CTA), garland gold #ffd166, pine #59d39b for "included"
+   TYPE Yeseva One (old New Year postcard lettering) for titles and names + Nunito (soft, rounded) for everything else; Caveat only on the postcard
+   LAYOUT laptop: title row, phone left, team orders right; phone: title, app, orders, setup. In Telegram: the app alone, full screen */
+:root{color-scheme:dark;--page:#0a1733;--night:#0d1d42;--night2:#16356f;--card:#1a3a73;--card2:#21458a;--deep:#0f2552;--line:rgba(190,215,255,.16);--txt:#f3f7ff;--mut:#a9bfe3;--snow:#f4f8ff;--snowink:#14233f;--mand:#ff7a1f;--mandglow:rgba(255,122,31,.45);--gold:#ffd166;--pine:#59d39b}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{background:var(--page);color:var(--txt);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.pagesnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+main,header{position:relative;z-index:1}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top,0px);background:var(--page);z-index:30}
+header.band{padding-block:12px 0;position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(10,23,51,.9);backdrop-filter:blur(8px)}
+header .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-bottom:6px}
+.pgarland{height:26px;margin:0 calc(-1*max(5vw,16px));background-repeat:repeat-x;background-size:400px 26px}
+.logo{font:24px/1 'Yeseva One',serif;display:flex;align-items:center;gap:10px;margin-right:auto}
+.logo svg{width:26px;height:32px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{color:var(--txt);text-decoration:none;font-weight:700;font-size:14px;padding:8px 14px;border-radius:99px;border:1px solid var(--line)}
+nav a:hover,nav a:focus-visible{border-color:var(--gold);outline:none}
+h1{font:clamp(32px,4.4vw,50px)/1.05 'Yeseva One',serif;letter-spacing:-.01em;margin:0 0 12px;max-width:16ch}
+.lead{color:var(--mut);max-width:62ch;margin:0}
+.lead b{color:var(--txt)}
+.stage{display:grid;gap:28px;margin-top:26px;align-items:start}
+@media(min-width:900px){.stage{grid-template-columns:400px minmax(0,1fr)}}
+.phone{width:100%;max-width:400px;margin:0 auto;height:min(780px,88svh);min-height:620px;border-radius:40px;background:#060d1f;padding:10px;box-shadow:0 0 0 1px var(--line),0 40px 90px -30px rgba(255,180,90,.28)}
+/* ---------- app ---------- */
+.app{position:relative;height:100%;border-radius:31px;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--night) 0%,var(--night2) 100%);color:var(--txt);font-family:Nunito,system-ui,sans-serif}
+.app>*{position:relative;z-index:1}
+.app>.snow{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.tgtop{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 4px;font-size:14px;color:#7fb6ff}
+.tgtop b{color:var(--txt);font-weight:800}
+.garland{display:block;width:100%;height:34px;margin-bottom:-6px}
+.halo{animation:tw 2.6s ease-in-out infinite;animation-delay:calc(var(--d)*-.43s)}
+@keyframes tw{50%{opacity:.04}}
+.top[hidden]{display:none}
+.top{display:flex;align-items:center;gap:10px;padding:6px 16px 10px;min-height:52px}
+.back{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.08);font:800 18px Nunito,sans-serif;cursor:pointer;color:var(--txt);flex:none}
+.top h2{font:22px/1.1 'Yeseva One',serif;margin:0;flex:1;letter-spacing:.005em}
+.steps{display:flex;gap:7px;align-items:center}
+.steps i{width:9px;height:9px;border-radius:50%;background:#2b4c8c}
+.steps i.on{background:var(--gold);box-shadow:0 0 8px 2px rgba(255,209,102,.55)}
+.body{flex:1;overflow-y:auto;padding:2px 16px 24px;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+/* snowdrift bottom bar */
+.bar{position:relative;padding:12px 16px 16px;display:flex;gap:14px;align-items:center;background:var(--snow);color:var(--snowink)}
+.bar::before{content:"";position:absolute;left:0;right:0;top:-15px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 16'%3E%3Cpath d='M0 16V9C14 2 28 1 44 7S74 15 92 8 126 0 146 6 182 14 200 9V16Z' fill='%23f4f8ff'/%3E%3C/svg%3E") repeat-x;background-size:200px 16px}
+.bar[hidden]{display:none}
+.tot{white-space:nowrap}
+.tot small{display:block;font-size:12px;font-weight:700;color:#5a6d92}
+.tot b{display:inline-block;font:900 20px Nunito,sans-serif}
+.cta{flex:1;background:var(--mand);color:#fff;border:0;border-radius:16px;padding:14px;font:800 16px Nunito,sans-serif;cursor:pointer;min-height:52px;box-shadow:0 8px 20px -6px var(--mandglow)}
+.cta:disabled{background:#ffcfae;box-shadow:none;cursor:default}
+/* home */
+.hero{text-align:center;padding:30px 0 6px;position:relative}
+.hero .mug{width:180px;height:200px;display:block;margin:-6px auto 0}
+.count{display:inline-block;font-weight:800;font-size:13px;color:var(--gold);border:1px solid rgba(255,209,102,.35);border-radius:99px;padding:3px 12px;margin-top:2px}
+.hero h3{font:36px/1.02 'Yeseva One',serif;margin:10px 0 6px}
+.hero p{margin:0 auto;color:var(--mut);font-size:15px;max-width:27ch}
+.path{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:15px 16px;margin-top:12px;cursor:pointer;font:inherit;color:inherit}
+.path b{display:block;font:21px/1.15 'Yeseva One',serif;margin-bottom:3px}
+.path span{color:var(--mut);font-size:14px;display:block}
+.path.main{border-color:var(--mand);background:linear-gradient(135deg,#2a3f7e,#1a3a73);box-shadow:0 10px 30px -14px var(--mandglow)}
+.path:hover{border-color:var(--gold)}
+/* lists */
+.chips{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:rgba(255,255,255,.06);border-radius:99px;padding:6px 14px;font:700 14px Nunito,sans-serif;cursor:pointer;color:var(--txt);white-space:nowrap}
+.chip.on{background:var(--snow);color:var(--snowink);border-color:var(--snow)}
+.set{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:20px;padding:10px 14px 10px 8px;margin-bottom:10px;cursor:pointer;background:var(--card);width:100%;text-align:left;font:inherit;color:inherit}
+.set:hover{border-color:var(--gold)}
+.set .mug{width:92px;height:102px}
+.set b{font:22px/1.1 'Yeseva One',serif}
+.set .who{font-size:12px;font-weight:800;color:var(--gold);margin-left:8px;vertical-align:3px}
+.set p{margin:4px 0 6px;font-size:13px;color:var(--mut);line-height:1.4}
+.price{font-weight:900;white-space:nowrap;font-size:16px}
+.mugbox{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,#133066,#0f2654);border:1px solid var(--line);border-radius:20px;padding:6px 14px 6px 6px;margin-bottom:12px;box-shadow:0 10px 24px -12px rgba(0,0,0,.6)}
+.mugbox .mug{width:96px;height:106px;flex:none}
+.meter{flex:1}
+.meter b{font-size:15px;font-weight:800}
+.meter p{margin:2px 0 8px;font-size:13px;color:var(--mut)}
+.cells{display:flex;gap:4px}
+.cells i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.14);transition:background .3s .35s}
+.cells i.on{background:var(--gold)}
+h4{font-size:13px;font-weight:800;color:var(--mut);margin:18px 0 4px}
+.row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+.row .sw{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.15)}
+.row .nm{flex:1;font-weight:600}
+.row .nm small{display:block;color:var(--mut);font-size:12px;font-weight:600}
+.row .pr{font-weight:800;white-space:nowrap;font-size:14px}
+.row .ck{color:var(--pine);font-weight:900;width:12px;text-align:center}
+.add{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);background:rgba(255,255,255,.08);font:800 19px Nunito,sans-serif;cursor:pointer;color:var(--txt);flex:none}
+.add.on{background:var(--mand);border-color:var(--mand);color:#fff;box-shadow:0 0 14px var(--mandglow)}
+.add:disabled{opacity:.3;cursor:default}
+.mugs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mugopt{border:1.5px solid var(--line);border-radius:18px;background:var(--card);padding:4px 4px 10px;cursor:pointer;font:700 14px Nunito,sans-serif;color:var(--txt);text-align:center}
+.mugopt .mug{width:76px;height:84px;display:block;margin:0 auto}
+.mugopt.on{border-color:var(--gold);background:#24478c}
+.mugopt small{display:block;color:var(--mut);font-weight:700}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:14px 0 2px;padding-bottom:2px;scrollbar-width:none}
+/* eye colours as baubles */
+.brace{display:block;width:156px;height:156px;margin:0 auto 8px;overflow:visible}
+.bead{transform-box:fill-box;transform-origin:center}
+.bead.go{animation:bead .5s cubic-bezier(.3,1.9,.5,1) both;animation-delay:calc(var(--d)*32ms)}
+@keyframes bead{from{transform:scale(0)}}
+.hint{margin:0 0 14px;color:var(--mut);font-size:14px;text-align:center}
+.eyes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 4px;padding-top:6px;background:linear-gradient(var(--line),var(--line)) 0 0/100% 1px no-repeat}
+.orn{border:0;background:none;color:var(--txt);cursor:pointer;padding:0 0 8px;font:700 12px/1.2 Nunito,sans-serif;text-align:center;border-radius:14px}
+.orn svg{width:44px;height:58px;display:block;margin:-6px auto 2px;transform-origin:50% 0;overflow:visible}
+.orn small{display:block;color:var(--mut);font-weight:600;font-size:11px}
+.orn.on{background:rgba(255,209,102,.12);color:var(--gold)}
+.orn.on svg{animation:swing 1.1s cubic-bezier(.3,1.6,.4,1)}
+@keyframes swing{20%{transform:rotate(14deg)}45%{transform:rotate(-9deg)}70%{transform:rotate(4deg)}}
+.opt{display:flex;align-items:center;gap:12px;width:100%;border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--card);cursor:pointer;font:700 15px Nunito,sans-serif;color:var(--txt);text-align:left;margin-top:8px}
+.opt small{display:block;font-weight:600;color:var(--mut);font-size:12px}
+.opt.on{border-color:var(--gold);background:#24478c}
+.opt svg{width:28px;height:28px;flex:none}
+/* form */
+.postcard{position:relative;background:#fffaf1;color:#1f2b47;border-radius:8px;padding:18px 18px 14px;margin:6px 4px 4px;transform:rotate(-1.4deg);box-shadow:0 14px 30px -12px rgba(0,0,0,.6);min-height:132px;background-image:linear-gradient(90deg,#ff7a1f 0 6px,transparent 6px)}
+.postcard p{font:600 25px/1.15 Caveat,cursive;margin:0 64px 10px 6px;overflow-wrap:anywhere;white-space:pre-line}
+.postcard p.ph{color:#a4a9b6}
+.postcard .from{font:13px 'Yeseva One',serif;color:#c35a14;margin-left:6px}
+.stamp{position:absolute;right:14px;top:14px;width:48px;height:58px;border:2px dashed #c9cfe0;border-radius:4px;display:grid;place-items:center;background:#eaf2ff}
+.stamp svg{width:32px;height:32px}
+label{display:block;font-size:13px;font-weight:800;color:var(--mut);margin:16px 0 6px}
+.fld{width:100%;font:600 16px Nunito,sans-serif;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--txt);background:var(--deep)}
+.fld::placeholder{color:#7489b3}
+.fld:focus{outline:none;border-color:var(--gold)}
+textarea.fld{min-height:76px;resize:vertical}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.duo .opt{margin:0;display:block}
+/* review */
+.slot{display:flex;align-items:center;gap:10px;background:#0b1a3c;border:1px solid rgba(255,209,102,.3);color:#fff;border-radius:16px;padding:10px 10px 10px 14px;margin:0 0 4px}
+.win{flex:1;height:26px;overflow:hidden;font:19px/26px 'Yeseva One',serif;color:var(--gold)}
+.win span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win span.roll{animation:roll .08s linear}
+.win span.land{animation:land .5s cubic-bezier(.3,1.9,.5,1)}
+@keyframes roll{from{transform:translateY(-100%)}}
+@keyframes land{from{transform:translateY(-60%) scale(.9)}}
+.spin{border:0;border-radius:12px;background:var(--mand);color:#fff;font:800 14px Nunito,sans-serif;padding:10px 12px;cursor:pointer;white-space:nowrap}
+/* done */
+.done{position:relative;text-align:center;padding:64px 8px 20px}
+.done .badge{width:96px;height:118px;display:block;margin:0 auto 10px;overflow:visible;transform-origin:50% 0;animation:drop .9s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes drop{from{transform:translateY(-120px) rotate(-18deg);opacity:0}60%{transform:rotate(8deg)}}
+.badge path.tick{stroke-dasharray:44;stroke-dashoffset:44;animation:draw .45s .6s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.done h3{font:30px/1.05 'Yeseva One',serif;margin:0 0 8px}
+.done p{color:var(--mut);margin:0 auto 20px;max-width:28ch}
+.ghost{border:1.5px solid var(--line);background:rgba(255,255,255,.08);border-radius:16px;padding:12px 18px;font:800 15px Nunito,sans-serif;cursor:pointer;color:var(--txt)}
+.fw{position:absolute;width:5px;height:5px;border-radius:50%;animation:fw 1.5s cubic-bezier(.1,.75,.3,1) 2 both}
+@keyframes fw{0%{transform:translate(0,0) scale(.4);opacity:0}8%{opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 22px)) scale(.6);opacity:0}}
+/* mug details */
+.mug{overflow:visible;transform-origin:50% 88%}
+.mug.squash{animation:squash .55s .3s cubic-bezier(.3,1.6,.5,1)}
+@keyframes squash{30%{transform:scale(1.1,.88)}62%{transform:scale(.95,1.06)}}
+.pk{transform-box:fill-box;transform-origin:50% 100%}
+.pk.pop{animation:pk .6s .3s cubic-bezier(.3,1.9,.5,1) both}
+@keyframes pk{from{transform:translateY(46px) scaleY(.5)}}
+.steam path{animation:steam 3.2s ease-in-out infinite;transform-box:fill-box}
+.steam path+path{animation-delay:-1.6s}
+@keyframes steam{0%{transform:translateY(8px);opacity:0}40%{opacity:.7}100%{transform:translateY(-10px);opacity:0}}
+.hero .mug{animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-5px)}}
+/* motion on action */
+.app button{transition:transform .28s cubic-bezier(.3,1.6,.5,1),background .2s,border-color .2s}
+.app button:active:not(:disabled){transform:scale(.95)}
+.app button:focus-visible,.fld:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#body.fwd{animation:slideIn .42s cubic-bezier(.2,1.1,.3,1)}
+#body.bwd{animation:slideBack .42s cubic-bezier(.2,1.1,.3,1)}
+@keyframes slideIn{from{transform:translateX(44px);opacity:0}}
+@keyframes slideBack{from{transform:translateX(-44px);opacity:0}}
+#body.enter>*{animation:rise .55s cubic-bezier(.2,1.35,.4,1) both;animation-delay:calc(var(--i,0)*45ms)}
+@keyframes rise{from{opacity:0;transform:translateY(20px) scale(.97)}}
+.fly{position:fixed;width:18px;height:18px;border-radius:6px;z-index:99;pointer-events:none;box-shadow:0 0 12px rgba(255,209,102,.7)}
+.tot.bump b{animation:bump .45s cubic-bezier(.3,1.9,.5,1)}
+@keyframes bump{40%{transform:scale(1.14);color:var(--mand)}}
+/* ---------- team orders ---------- */
+.orders{background:rgba(16,36,80,.92);border:1px solid var(--line);border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px}
+@media(min-width:900px){.orders{height:min(780px,88svh);min-height:620px}}
+.oh{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+.oh h2{font:26px/1.1 'Yeseva One',serif;margin:0}
+.oh p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.goal{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;white-space:nowrap}
+.goal i{width:14px;height:14px;border-radius:50%;background:#2b4c8c;display:inline-block}
+.goal i.got{background:var(--gold);box-shadow:0 0 10px 2px rgba(255,209,102,.5)}
+.list{overflow-y:auto;display:grid;gap:12px;align-content:start;flex:1}
+.card{border:1px solid var(--line);border-radius:18px;padding:14px 16px;background:#0f2552;display:grid;gap:8px}
+.card.new{animation:flash 1.4s ease-out}
+@keyframes flash{from{border-color:var(--gold);box-shadow:0 0 0 4px rgba(255,209,102,.25)}}
+.ct{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ct b{font:20px 'Yeseva One',serif}
+.tag{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:rgba(255,209,102,.14);color:var(--gold)}
+.ct select{margin-left:auto;font:700 14px Nunito,sans-serif;background:#173466;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;font-size:14px;margin:0}
+.kv dt{color:var(--mut)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+details{font-size:13px;color:var(--mut)}
+details pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0a1a3a;border-radius:10px;padding:10px;margin:6px 0 0;color:var(--gold)}
+.empty{color:var(--mut);font-size:14px;border:1px dashed var(--line);border-radius:16px;padding:18px}
+.ofoot{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mut);align-items:center}
+.ofoot button{font:700 13px Nunito,sans-serif;color:var(--txt);background:none;border:1px solid var(--line);border-radius:99px;padding:7px 12px;cursor:pointer}
+h3.sec{font:clamp(26px,3vw,34px)/1.1 'Yeseva One',serif;margin:0 0 8px}
+.how{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));counter-reset:s}
+.how li{counter-increment:s;background:rgba(16,36,80,.92);border:1px solid var(--line);border-radius:18px;padding:14px 16px 16px;font-size:14px;color:var(--mut)}
+.how li::before{content:counter(s);font:34px/1 'Yeseva One',serif;color:var(--mand);display:block;margin-bottom:6px}
+.how b{color:var(--txt);display:block;font-size:15px;margin-bottom:2px}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.badge path.tick{stroke-dashoffset:0}}
+/* inside Telegram: only the app, full screen */
+body.tg{background:var(--night)}
+body.tg header,body.tg .chrome,body.tg .orders,body.tg #connect,body.tg .tgtop,body.tg .pagesnow{display:none}
+body.tg .band{padding:0}
+body.tg .stage{margin:0;display:block}
+body.tg .phone{max-width:none;height:100vh;height:100dvh;min-height:0;border-radius:0;padding:0;box-shadow:none;background:var(--night)}
+body.tg .app{border-radius:0}
+</style>
+</head><body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="mugGlow"><stop offset="0" stop-color="#ffb35c" stop-opacity=".55"/><stop offset=".45" stop-color="#ff7a1f" stop-opacity=".18"/><stop offset="1" stop-color="#ff7a1f" stop-opacity="0"/></radialGradient>
+  <radialGradient id="shine" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>
+  <linearGradient id="drift" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe0f7"/></linearGradient>
+</defs></svg>
+<canvas class="pagesnow" id="pagesnow" aria-hidden="true"></canvas>
+
+<header class="band"><div class="wrap">
+  <div class="logo"><svg viewBox="0 0 44 56" aria-hidden="true"><rect x="17" y="2" width="10" height="7" rx="2" fill="#d9b45a"/><circle cx="22" cy="31" r="20" fill="#ff7a1f"/><circle cx="22" cy="31" r="20" fill="url(#shine)"/></svg>Эмбер</div>
+  <nav><a href="#app">Приложение</a><a href="#orders">Заявки</a><a href="#connect">Как подключить</a></nav>
+</div><div class="pgarland" id="pgarland"></div></header>
+
+<main>
+<section class="band" id="app"><div class="wrap">
+  <div class="chrome">
+    <h1>Новогодний Mini App «Эмбер»</h1>
+    <p class="lead">Два пути: <b>готовый набор</b>, куда можно добавить что-то за доплату, или <b>сборка с нуля</b>. Кружка на сугробе наполняется по мере выбора. Оформите заказ, и он появится в заявках справа. Цены и состав условные.</p>
+  </div>
+  <div class="stage">
+    <div class="phone"><div class="app">
+      <canvas class="snow" id="appsnow" aria-hidden="true"></canvas>
+      <div class="tgtop"><span>Закрыть</span><b>Эмбер</b><span>⋯</span></div>
+      <div id="garland"></div>
+      <div class="top" id="top"></div>
+      <div class="body" id="body"></div>
+      <div class="bar" id="bar"></div>
+    </div></div>
+    <section class="orders" id="orders">
+      <div class="oh"><div><h2>Заявки команде</h2><p>Это получает бот после «Отправить заказ»</p></div><div class="goal" id="goal"></div></div>
+      <div class="list" id="list"></div>
+      <div class="ofoot"><span>Заявки хранятся только в этом браузере.</span><button type="button" id="clear">Очистить заявки</button></div>
+    </section>
+  </div>
+</div></section>
+
+<section class="band" id="connect"><div class="wrap">
+  <h3 class="sec">Как запустить в Telegram</h3>
+  <p class="lead">Этот же файл и есть Mini App: внутри Telegram он сам прячет всё лишнее и показывает только приложение.</p>
+  <ol class="how">
+    <li><b>Создать бота</b>В @BotFather командой /newbot, сохранить токен.</li>
+    <li><b>Выложить файл</b>На любой хостинг с https: GitHub Pages, Netlify или Vercel, бесплатно.</li>
+    <li><b>Добавить кнопку</b>Бот показывает кнопку клавиатуры «Собрать подарок» со ссылкой на Mini App.</li>
+    <li><b>Принять заказ</b>По «Отправить заказ» приложение передаёт данные боту, бот пересылает их в чат команды.</li>
+  </ol>
+</div></section>
+</main>
+
+<script>
+{
+const CAP=6,BRACELET=590,PACK=290;
+const CATS={care:['Уход','#f6a9c0'],perfume:['Парфюм','#9cc4ff'],sweet:['Сладкое','#d08a52'],cozy:['Уют','#ffd166']};
+const ITEMS={
+  hand:['Крем для рук','care',350,1],lips:['Бальзам для губ','care',290,1],masks:['Тканевые маски, 3 шт','care',390,1],scrub:['Скраб для тела','care',490,2],serum:['Сыворотка для лица','care',1290,1],mist:['Мист для тела','care',890,2],
+  p1:['Парфюм «Свежий», 30 мл','perfume',1490,2],p2:['Парфюм «Древесный», 50 мл','perfume',2990,2],p3:['Парфюм «Премиум», 50 мл','perfume',4990,2],
+  choco:['Шоколад ручной работы','sweet',390,1],cocoa:['Какао с маршмеллоу','sweet',290,1],belg:['Бельгийский шоколад','sweet',490,1],ginger:['Имбирные пряники','sweet',250,1],
+  socks:['Новогодние носки','cozy',350,1],candle:['Ароматическая свеча','cozy',650,2],coffee:['Кофе в дрип-пакетах','cozy',450,1],beard:['Бальзам для бороды','cozy',550,1]};
+const MUGS={snow:['Снежная',690,'#f5f8fd','#7fb0ec'],garland:['Гирлянда',790,'#c8322e','#ffd166'],black:['Уголёк',790,'#2b2624','#ff7a1f']};
+const SETS={
+  iskra:{name:'Искра',who:'her',price:1990,mug:'snow',items:['hand','lips','cocoa']},
+  siyanie:{name:'Сияние',who:'her',price:4490,mug:'garland',items:['serum','mist','belg']},
+  ugolek:{name:'Уголёк',who:'him',price:3990,mug:'black',items:['p1','coffee','choco']}};
+const WHO={her:'для неё',him:'для него'};
+const EYES=[['Голубые','#6fa8dc','аквамарин'],['Серо-голубые','#8ea8bd','лабрадорит'],['Серые','#9aa1a6','гематит'],['Зелёные','#5f9c6a','нефрит'],['Ореховые','#8f7d3f','пренит'],['Светло-карие','#b0702f','тигровый глаз'],['Карие','#6e4024','яшма'],['Тёмно-карие','#3b2417','обсидиан']];
+const DELIV={ozon:'Ozon, пункт выдачи',ya:'Яндекс Доставка, курьер'};
+const NAMES=['Тёплый уголёк','Снежный вайб','Какао-обнимашки','Мандариновый мод','Искра в ладошке','Новогодний перезагруз','Звёздная кружка','Пижамный вечер','Глинтвейн-настроение','Кружка счастья','Зимний режим','Пряничный краш'];
+const NEUT=['#6fa8dc','#5f9c6a','#b0702f'];
+const BULBS=['#ffd166','#ff7a1f','#7fc8ff','#59d39b','#ff6b8b'];
+const FLOW={home:0,sets:1,set:2,scratch:2,eye:3,form:4,review:5,done:6};
+const $=id=>document.getElementById(id);
+const rub=n=>n.toLocaleString('ru-RU')+' ₽';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tg=window.Telegram&&window.Telegram.WebApp;
+if(tg&&tg.initData){document.body.classList.add('tg');tg.ready();tg.expand();try{tg.setHeaderColor('#0d1d42');tg.setBackgroundColor('#0d1d42')}catch(e){}}
+let st,hist=[],lastTot=0,spinning=false;
+const fresh=()=>({screen:'home',mode:null,set:null,mug:null,items:[],extras:[],filter:'all',cat:'care',eye:null,card:'',deliv:'ozon',name:'',phone:''});
+st=fresh();
+
+/* ---------- drawings ---------- */
+function garlandSvg(anim){const Q=(a,b,c,t)=>(1-t)*(1-t)*a+2*(1-t)*t*b+t*t*c;const spans=[[[-4,3],[100,30],[200,7]],[[200,7],[300,30],[404,3]]];const n=12;let g='';
+  for(let i=0;i<n;i++){const u=(i+.5)/n*2,k=Math.floor(u),t=u-k,s=spans[k];const x=Q(s[0][0],s[1][0],s[2][0],t),y=Q(s[0][1],s[1][1],s[2][1],t)-2;const c=BULBS[i%BULBS.length];
+    g+=`<g><circle class="${anim?'halo':''}" style="--d:${i}" cx="${x.toFixed(1)}" cy="${(y+10).toFixed(1)}" r="10" fill="${c}" opacity=".35"/><rect x="${(x-2.5).toFixed(1)}" y="${(y+1).toFixed(1)}" width="5" height="4" rx="1" fill="#c9b27a"/><ellipse cx="${x.toFixed(1)}" cy="${(y+10).toFixed(1)}" rx="4.2" ry="6" fill="${c}"/><ellipse cx="${(x-1.4).toFixed(1)}" cy="${(y+8).toFixed(1)}" rx="1.2" ry="2.2" fill="#fff" opacity=".7"/></g>`}
+  return `<svg class="garland" viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path d="M-4 3Q100 30 200 7Q300 30 404 3" fill="none" stroke="#3a4a6e" stroke-width="1.4"/>${g}</svg>`}
+function mugSvg(key,items,o={}){const m=MUGS[key]||['',0,'#ff7a1f','#ffe0b8'];const n=items.length;
+  const pokes=items.map((k,i)=>{const c=CATS[ITEMS[k][1]][1];const w=ITEMS[k][3]>1?16:12;const x=30+(n<2?24:i*(50/(n-1)));const h=24+((i*7)%3)*9+ITEMS[k][3]*6;const r=((i%2)?8:-8)+(i-n/2)*2;return `<g transform="rotate(${r} ${x} 40)"><rect class="pk${k===st.justAdded?' pop':''}" x="${x-w/2}" y="${38-h}" width="${w}" height="${h+20}" rx="4" fill="${c}" stroke="rgba(0,0,0,.2)"/></g>`}).join('');
+  const dots=[0,1,2,3,4].map(i=>`<circle cx="${30+i*12}" cy="${60+(i%2)*10}" r="3" fill="${m[3]}"/>`).join('');
+  const steam=o.steam?`<g class="steam" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round"><path d="M44 26q-6-8 0-15t0-15"/><path d="M66 24q-6-8 0-15t0-15"/></g>`:'';
+  return `<svg class="mug${st.justAdded&&items.includes(st.justAdded)?' squash':''}" viewBox="0 -20 120 142" aria-hidden="true"><circle cx="54" cy="64" r="60" fill="url(#mugGlow)"/>${steam}${pokes}<path d="M88 48c16 0 18 30 0 32" fill="none" stroke="${m[2]}" stroke-width="9"/><path d="M88 48c16 0 18 30 0 32" fill="none" stroke="rgba(0,0,0,.16)" stroke-width="9"/><rect x="18" y="36" width="72" height="66" rx="10" fill="${m[2]}" stroke="rgba(255,255,255,.22)"/><ellipse cx="54" cy="37" rx="36" ry="5" fill="rgba(0,0,0,.2)"/>${dots}<path d="M25 46v44" stroke="rgba(255,255,255,.35)" stroke-width="4" stroke-linecap="round"/><path d="M-8 113Q12 97 32 105Q56 94 80 104Q102 96 128 109V122H-8Z" fill="url(#drift)"/><path d="M22 100q10-5 20-1t22-1 22 2" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`}
+function bauble(c,big){return `<svg viewBox="0 0 44 58" aria-hidden="true"><path d="M22 0V9" stroke="rgba(255,255,255,.4)" stroke-width="1.5"/><rect x="17" y="8" width="10" height="7" rx="2" fill="#d9b45a"/><circle cx="22" cy="35" r="17" fill="${c}"/><circle cx="22" cy="35" r="17" fill="url(#shine)"/><ellipse cx="15.5" cy="28" rx="3.5" ry="5.5" fill="#fff" opacity=".5" transform="rotate(32 15.5 28)"/></svg>`}
+function snowflake(c){return `<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="${c}" stroke-width="2" stroke-linecap="round"><path d="M16 3v26M4.7 9.5l22.6 13M4.7 22.5l22.6-13"/><path d="M12 5l4 3 4-3M12 27l4-3 4 3"/></g></svg>`}
+function shade(hex,amt){const n=parseInt(hex.slice(1),16);const ch=[n>>16,(n>>8)&255,n&255].map(v=>Math.round(amt>0?v+(255-v)*amt:v*(1+amt)));return '#'+ch.map(v=>v.toString(16).padStart(2,'0')).join('')}
+function bracelet(){const e=EYES.find(x=>x[0]===st.eye);const base=e?e[1]:st.eye==='фото'?'#cfd6e2':null;const N=16;
+  const beads=Array.from({length:N},(_,i)=>{const a=i/N*Math.PI*2-Math.PI/2;const x=78+54*Math.cos(a),y=78+54*Math.sin(a);const gold=i%4===3;const c=gold?'#e2b65a':base?shade(base,(i%3-1)*.22):st.eye?NEUT.at(i%3):'#3a5791';const r=gold?5.5:10;
+    return `<g class="bead${st.eyeAnim?' go':''}" style="--d:${i}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${c}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="url(#shine)"/></g>`}).join('');
+  return `<svg class="brace" viewBox="0 0 156 156" aria-hidden="true"><circle cx="78" cy="78" r="54" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/>${beads}<text x="78" y="${e?83:76}" text-anchor="middle" font-family="Yeseva One,serif" font-size="${e&&e[2].length>9?13:16}" fill="#f3f7ff">${e?e[2]:st.eye==='фото'?'по фото':st.eye?'подберём':'браслет'}</text>${e?'':`<text x="78" y="94" text-anchor="middle" font-family="Nunito,sans-serif" font-size="11" font-weight="700" fill="#a9bfe3">${st.eye?'сами':'цвет глаз'}</text>`}</svg>`}
+function daysLeft(){const now=new Date();const ny=new Date(now.getFullYear()+1,0,1);const d=Math.ceil((ny-now)/864e5);const f=d%10,t=d%100;const w=f===1&&t!==11?'день':f>=2&&f<=4&&(t<12||t>14)?'дня':'дней';return d<=31?`До Нового года ${d} ${w}`:'Новогодние подарки'}
+
+/* ---------- snow ---------- */
+function snow(cv,count){const ctx=cv.getContext('2d');let W=0,H=0;const dpr=Math.min(2,window.devicePixelRatio||1);let s=11;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  const fl=Array.from({length:count},()=>({x:rnd(),y:rnd(),r:.7+rnd()*2.1,v:.2+rnd()*.5,p:rnd()*6.28}));
+  const size=()=>{const r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=Math.max(1,W*dpr);cv.height=Math.max(1,H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);paint()};
+  const paint=()=>{ctx.clearRect(0,0,W,H);for(const f of fl){ctx.globalAlpha=.25+f.r*.22;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(f.x*W+Math.sin(f.p)*6,f.y*H,f.r,0,6.283);ctx.fill()}};
+  const ro=new ResizeObserver(size);ro.observe(cv);size();
+  if(reduce)return;
+  const frame=()=>{for(const f of fl){f.y+=(f.v+f.r*.12)/Math.max(H,1);f.p+=.012;if(f.y>1.02){f.y=-.02;f.x=rnd()}}paint();requestAnimationFrame(frame)};requestAnimationFrame(frame)}
+
+/* ---------- logic ---------- */
+const inMug=()=>st.mode==='set'?SETS[st.set].items.concat(st.extras):st.items;
+const used=()=>inMug().reduce((a,k)=>a+ITEMS[k][3],0);
+const mugKey=()=>st.mode==='set'?SETS[st.set].mug:st.mug;
+function total(){if(st.mode==='set'&&!st.set)return 0;if(st.mode==='set')return SETS[st.set].price+st.extras.reduce((a,k)=>a+ITEMS[k][2],0);if(st.mode==='scratch'){if(!st.mug)return 0;return MUGS[st.mug][1]+BRACELET+PACK+st.items.reduce((a,k)=>a+ITEMS[k][2],0)}return 0}
+function meter(){const u=used();return `<div class="mugbox">${mugSvg(mugKey(),inMug(),{steam:true})}<div class="meter"><b>Место в кружке: ${u} из ${CAP}</b><p>${u>=CAP?'Кружка полная':'Крупные вещи занимают 2 места'}</p><div class="cells">${Array.from({length:CAP},(_,i)=>`<i class="${i<u?'on':''}"></i>`).join('')}</div></div></div>`}
+function itemRow(k,on,price){const it=ITEMS[k];const fits=on||used()+it[3]<=CAP;return `<div class="row"><span class="sw" style="background:${CATS[it[1]][1]}"></span><span class="nm">${it[0]}<small>${it[3]>1?'2 места':'1 место'}${fits?'':' · не влезет'}</small></span><span class="pr">${price}</span><button class="add ${on?'on':''}" data-act="tog:${k}" ${fits?'':'disabled'} aria-label="${on?'Убрать':'Добавить'} ${it[0]}">${on?'✓':'+'}</button></div>`}
+function go(s){hist.push(st.screen);st.screen=s;st.dir='fwd';draw();$('body').scrollTop=0}
+function back(){st.screen=hist.pop()||'home';st.dir='bwd';draw()}
+function fly(from,item){if(reduce)return;const mug=document.querySelector('#body .mugbox .mug');if(!mug)return;const t=mug.getBoundingClientRect();const sx=from.left+from.width/2-9,sy=from.top+from.height/2-9;const dx=t.left+t.width*.45-sx,dy=t.top+t.height*.32-sy;
+  const d=document.createElement('div');d.className='fly';d.style.cssText=`left:${sx}px;top:${sy}px;background:${CATS[item[1]][1]}`;document.body.append(d);
+  d.animate([{transform:'translate(0,0) scale(1) rotate(0)'},{transform:`translate(${dx*.5}px,${dy*.5-70}px) scale(1.35) rotate(140deg)`,offset:.5},{transform:`translate(${dx}px,${dy}px) scale(.55) rotate(280deg)`,opacity:.8}],{duration:400,easing:'cubic-bezier(.5,0,.5,1)'}).onfinish=()=>d.remove()}
+function tween(a,b){const el=$('sum');if(!el)return;if(reduce||a===b){el.textContent=rub(b);return}const box=el.parentNode;box.classList.remove('bump');void box.offsetWidth;box.classList.add('bump');const t0=performance.now();const step=now=>{const p=Math.min(1,(now-t0)/480),e=1-Math.pow(1-p,3);el.textContent=rub(Math.round(a+(b-a)*e));if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+function spin(btn){if(spinning)return;const win=$('win');if(reduce){st.gift=NAMES.at((Math.random()*NAMES.length)|0);win.innerHTML=`<span>${esc(st.gift)}</span>`;return}
+  spinning=true;btn.disabled=true;let n=0;const stop=16+((Math.random()*6)|0);let prev='';
+  const tick=()=>{let name;do{name=NAMES.at((Math.random()*NAMES.length)|0)}while(name===prev);prev=name;const s=document.createElement('span');s.textContent=name;s.className='roll';win.replaceChildren(s);n++;
+    if(n<stop)setTimeout(tick,30+n*n*.6);else{s.className='land';st.gift=name;spinning=false;btn.disabled=false;btn.textContent='🎰 Ещё раз'}};tick()}
+
+function draw(){const s=st.screen,body=$('body'),top=$('top'),bar=$('bar');
+  const titles={home:'Эмбер',sets:'Готовые наборы',set:st.set?`Набор «${SETS[st.set].name}»`:'',scratch:'Собрать с нуля',eye:'Браслет под цвет глаз',form:'Открытка и доставка',review:'Проверьте заказ',done:'Спасибо!'};
+  const plain=s==='home'||s==='done';top.hidden=plain;
+  top.innerHTML=(plain?'':'<button class="back" data-act="back" aria-label="Назад">←</button>')+`<h2>${titles[s]}</h2>`+(plain?'':`<div class="steps" aria-label="Шаг ${Math.max(1,FLOW[s]-1)} из 4">${[2,3,4,5].map(i=>`<i class="${FLOW[s]>=i?'on':''}"></i>`).join('')}</div>`);
+  let h='',cta=null,ok=true;
+  if(s==='home'){h=`<div class="hero">${mugSvg('',['p1','hand','choco','candle'],{steam:true})}<span class="count">${daysLeft()}</span><h3>Подарок в&nbsp;кружке</h3><p>Наполнение под человека и браслет под цвет его глаз</p></div><button class="path main" data-act="mode:set"><b>Готовые наборы</b><span>3 набора от ${rub(1990)}. В любой можно добавить что-то за доплату.</span></button><button class="path" data-act="mode:scratch"><b>Собрать с нуля</b><span>Выберите кружку и всё, что положить внутрь. Браслет и упаковка включены.</span></button>`}
+  if(s==='sets'){h=`<div class="chips">${[['all','Все'],['her','Для неё'],['him','Для него']].map(([k,t])=>`<button class="chip ${st.filter===k?'on':''}" data-act="f:${k}">${t}</button>`).join('')}</div>`+Object.entries(SETS).filter(([,v])=>st.filter==='all'||v.who===st.filter).map(([k,v])=>`<button class="set" data-act="set:${k}">${mugSvg(v.mug,v.items)}<span><b>${v.name}</b><span class="who">${WHO[v.who]}</span><p>Кружка «${MUGS[v.mug][0]}», ${v.items.map(i=>ITEMS[i][0].toLowerCase()).join(', ')}, браслет</p><span class="price">${rub(v.price)}</span></span></button>`).join('')}
+  if(s==='set'){const v=SETS[st.set];h=meter()+`<h4>В наборе</h4>`+[`Кружка «${MUGS[v.mug][0]}»`,...v.items.map(i=>ITEMS[i][0]),'Браслет под цвет глаз','Подарочная упаковка'].map(t=>`<div class="row"><span class="ck">✓</span><span class="nm">${t}</span></div>`).join('')+`<h4>Добавить за доплату</h4>`+Object.keys(ITEMS).filter(k=>!v.items.includes(k)).map(k=>itemRow(k,st.extras.includes(k),'+'+rub(ITEMS[k][2]))).join('');cta=['eye','Дальше: браслет']}
+  if(s==='scratch'){h=`<h4 style="margin-top:0">Кружка</h4><div class="mugs">${Object.entries(MUGS).map(([k,m])=>`<button class="mugopt ${st.mug===k?'on':''}" data-act="mug:${k}">${mugSvg(k,[])}${m[0]}<small>${rub(m[1])}</small></button>`).join('')}</div>`;
+    if(st.mug){h+=`<h4>Что положить внутрь</h4>`+meter()+`<div class="tabs">${Object.entries(CATS).map(([k,c])=>`<button class="chip ${st.cat===k?'on':''}" data-act="cat:${k}">${c[0]}</button>`).join('')}</div>`+Object.keys(ITEMS).filter(k=>ITEMS[k][1]===st.cat).map(k=>itemRow(k,st.items.includes(k),rub(ITEMS[k][2]))).join('')+`<h4>Уже включено</h4><div class="row"><span class="ck">✓</span><span class="nm">Браслет под цвет глаз</span><span class="pr">${rub(BRACELET)}</span></div><div class="row"><span class="ck">✓</span><span class="nm">Подарочная упаковка</span><span class="pr">${rub(PACK)}</span></div>`}
+    cta=['eye',st.mug&&st.items.length?'Дальше: браслет':st.mug?'Добавьте хотя бы 1 вещь':'Выберите кружку'];ok=!!st.mug&&st.items.length>0}
+  if(s==='eye'){h=`${bracelet()}<p class="hint">Повесьте шар того цвета, какого глаза у получателя</p><div class="eyes">${EYES.map(e=>`<button class="orn ${st.eye===e[0]?'on':''}" data-act="eye:${e[0]}" aria-pressed="${st.eye===e[0]}">${bauble(e[1])}${e[0]}<small>${e[2]}</small></button>`).join('')}</div><button class="opt ${st.eye==='фото'?'on':''}" data-act="eye:фото">${snowflake('#a9bfe3')}<span>Пришлю фото в чат<small>подберём оттенок по фотографии</small></span></button><button class="opt ${st.eye==='нейтральный'?'on':''}" data-act="eye:нейтральный">${snowflake('#ffd166')}<span>Не знаю, подберите<small>соберём нейтральный браслет</small></span></button>`;cta=['form','Дальше: открытка'];ok=!!st.eye}
+  if(s==='form'){h=`<div class="postcard"><div class="stamp">${snowflake('#7fb0ec')}</div><p id="pc" class="${st.card?'':'ph'}">${esc(st.card||'С Новым годом!')}</p><span class="from">с любовью, через Эмбер</span></div><label for="f-card">Текст открытки, по желанию</label><textarea class="fld" id="f-card" maxlength="160" placeholder="Напишите пару тёплых слов">${esc(st.card)}</textarea><label>Доставка</label><div class="duo">${Object.entries(DELIV).map(([k,t])=>{const [a,b]=t.split(', ');return `<button class="opt ${st.deliv===k?'on':''}" data-act="dl:${k}">${a}<small>${b}</small></button>`}).join('')}</div><label for="f-name">Ваше имя</label><input class="fld" id="f-name" autocomplete="name" value="${esc(st.name)}" placeholder="Аня"><label for="f-phone">Телефон</label><input class="fld" id="f-phone" inputmode="tel" autocomplete="tel" value="${esc(st.phone)}" placeholder="+7 555 010-20-30">`;cta=['review','Проверить заказ'];ok=formOk()}
+  if(s==='review'){const o=order();h=`<div class="mugbox">${mugSvg(mugKey(),inMug(),{steam:true})}<div class="meter"><b>${esc(o.title)}</b><p>${o.items.map(esc).join(', ')}</p></div></div><div class="slot"><div class="win" id="win"><span>${esc(st.gift||'Назовите подарок')}</span></div><button class="spin" data-act="spin">🎰 ${st.gift?'Ещё раз':'Придумать'}</button></div>`+[['Браслет',o.eye],['Открытка',o.card||'без открытки'],['Доставка',DELIV[o.deliv]],['Контакт',o.contact]].map(([a,b])=>`<div class="row"><span class="nm"><small>${a}</small>${esc(b)}</span></div>`).join('');cta=['send','Отправить заказ']}
+  if(s==='done'){const bursts=[[20,90,0,'#ffd166'],[80,70,260,'#ff7a1f'],[50,30,520,'#7fc8ff']];
+    h=`<div class="done">${bursts.map(([x,y,dl,c])=>Array.from({length:14},(_,i)=>{const a=i/14*6.283,d=34+(i%2)*16;return `<i class="fw" style="left:${x}%;top:${y}px;--x:${Math.round(Math.cos(a)*d)}px;--y:${Math.round(Math.sin(a)*d)}px;background:${c};animation-delay:${dl}ms"></i>`}).join('')).join('')}<svg class="badge" viewBox="0 0 96 118" aria-hidden="true"><path d="M48 0V14" stroke="rgba(255,255,255,.45)" stroke-width="2"/><rect x="38" y="12" width="20" height="12" rx="3" fill="#d9b45a"/><circle cx="48" cy="68" r="44" fill="#ff7a1f"/><circle cx="48" cy="68" r="44" fill="url(#shine)"/><path class="tick" d="M30 69l12 12 24-26" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Заказ ${esc(st.last)} принят</h3><p>Менеджер напишет вам в Telegram, чтобы уточнить адрес и оплату.</p><button class="ghost" data-act="again">Собрать ещё подарок</button></div>`}
+  body.innerHTML=h;
+  if(st.dir){body.classList.remove('fwd','bwd','enter');void body.offsetWidth;body.classList.add(st.dir,'enter');[...body.children].forEach((c,i)=>c.style.setProperty('--i',Math.min(i,12)));st.dir=null}else body.classList.remove('enter');
+  const t=total();
+  if(cta){bar.hidden=false;bar.innerHTML=`<div class="tot"><small>Итого</small><b id="sum">${rub(lastTot)}</b></div><button class="cta" data-act="${cta[0]==='send'?'send':'next:'+cta[0]}" ${ok?'':'disabled'}>${cta[1]}</button>`;tween(lastTot,t)}else bar.hidden=true;
+  lastTot=cta?t:0;st.justAdded=null;st.eyeAnim=false}
+
+function formOk(){return st.name.trim().length>1&&st.phone.replace(/\D/g,'').length>=10}
+function eyeText(){const e=EYES.find(x=>x[0]===st.eye);return e?`${e[0]}, ${e[2]}`:st.eye==='фото'?'по фото из чата':'нейтральный, подберём'}
+function order(){const set=st.mode==='set'?SETS[st.set]:null;
+  return {type:set?'ready':'scratch',title:set?`Набор «${set.name}», ${WHO[set.who]}`:`С нуля, кружка «${MUGS[st.mug][0]}»`,mug:MUGS[mugKey()][0],items:inMug().map(k=>ITEMS[k][0]),extras:set?st.extras.map(k=>ITEMS[k][0]):[],gift:st.gift||'',eye:eyeText(),card:st.card.trim(),deliv:st.deliv,contact:`${st.name.trim()}, ${st.phone.trim()}`,sum:total()}}
+
+let orders=null;
+try{orders=JSON.parse(localStorage.getItem('ember-app-orders')||'null')}catch(e){}
+if(!orders)orders=[{n:'ЭМ-000',sample:true,time:'15:40',status:'Собираем',type:'ready',title:'Набор «Сияние», для неё',mug:'Гирлянда',items:['Сыворотка для лица','Мист для тела','Бельгийский шоколад','Ароматическая свеча'],extras:['Ароматическая свеча'],gift:'Снежный вайб',eye:'Зелёные, нефрит',card:'С Новым годом, моя звезда!',deliv:'ozon',contact:'Аня, +7 555 010-20-30',sum:5140}];
+const save=()=>{try{localStorage.setItem('ember-app-orders',JSON.stringify(orders))}catch(e){}};
+function send(){const o=order();const real=orders.filter(x=>!x.sample).length;o.n='ЭМ-'+String(real+1).padStart(3,'0');o.time=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});o.status='Новый';o.fresh=true;
+  if(tg&&tg.initData){try{tg.sendData(JSON.stringify(o))}catch(e){}}
+  orders.unshift(o);save();renderOrders();st.last=o.n;hist=[];st.screen='done';st.dir='fwd';draw()}
+
+$('app').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const [a,v]=b.dataset.act.split(':');
+  if(a==='back')return back();
+  if(a==='mode'){Object.assign(st,{mode:v,set:null,mug:null,items:[],extras:[]});return go(v==='set'?'sets':'scratch')}
+  if(a==='f'){st.filter=v;return draw()}
+  if(a==='set'){st.set=v;st.extras=[];return go('set')}
+  if(a==='mug'){st.mug=v;return draw()}
+  if(a==='cat'){st.cat=v;return draw()}
+  if(a==='tog'){const arr=st.mode==='set'?st.extras:st.items;const i=arr.indexOf(v);if(i>=0){arr.splice(i,1);return draw()}if(used()+ITEMS[v][3]>CAP)return;const from=b.getBoundingClientRect();arr.push(v);st.justAdded=v;draw();return fly(from,ITEMS[v])}
+  if(a==='eye'){st.eye=v;st.eyeAnim=true;return draw()}
+  if(a==='spin')return spin(b);
+  if(a==='dl'){st.deliv=v;return draw()}
+  if(a==='next')return go(v);
+  if(a==='send')return send();
+  if(a==='again'){st=fresh();hist=[];st.dir='fwd';return draw()}});
+$('app').addEventListener('input',e=>{const id=e.target.id;
+  if(id==='f-card'){st.card=e.target.value;const pc=$('pc');if(pc){pc.textContent=st.card||'С Новым годом!';pc.className=st.card?'':'ph'}}
+  if(id==='f-name')st.name=e.target.value;if(id==='f-phone')st.phone=e.target.value;const c=document.querySelector('.cta');if(c&&st.screen==='form')c.disabled=!formOk()});
+
+function renderOrders(){const real=orders.filter(o=>!o.sample);
+  $('goal').innerHTML='Тестовые заявки: '+Math.min(real.length,3)+' из 3 '+[0,1,2].map(i=>`<i class="${i<real.length?'got':''}"></i>`).join('');
+  const list=$('list');list.innerHTML='';
+  if(!orders.length){list.innerHTML='<div class="empty">Пока заявок нет. Оформите заказ в приложении слева.</div>';return}
+  orders.forEach((o,idx)=>{const c=document.createElement('article');c.className='card'+(o.fresh?' new':'');o.fresh=false;
+    const rows=[['Что',o.title],...(o.gift?[['Название',o.gift]]:[]),['Внутри',o.items.join(', ')],['Доплата за',o.extras.length?o.extras.join(', '):'—'],['Браслет',o.eye],['Открытка',o.card||'нет'],['Доставка',DELIV[o.deliv]],['Контакт',o.contact],['Сумма',rub(o.sum)]].filter(r=>o.type==='ready'||r[0]!=='Доплата за');
+    c.innerHTML=`<div class="ct"><b>${esc(o.n)}</b><span class="tag">${o.sample?'пример':esc(o.type==='ready'?'готовый, '+o.time:'с нуля, '+o.time)}</span><select aria-label="Статус"><option>Новый</option><option>Собираем</option><option>Отправлен</option></select></div><dl class="kv">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl><details><summary>Данные для бота</summary><pre></pre></details>`;
+    const {fresh:_f,sample:_s,status:_st,...data}=o;c.querySelector('pre').textContent=JSON.stringify(data,null,1);
+    const sel=c.querySelector('select');sel.value=o.status;sel.onchange=()=>{orders[idx].status=sel.value;save()};list.append(c)})}
+$('clear').onclick=()=>{orders=[];save();renderOrders()};
+
+$('garland').innerHTML=garlandSvg(true);
+$('pgarland').style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(garlandSvg(false).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))}")`;
+snow($('appsnow'),70);
+if(!document.body.classList.contains('tg'))snow($('pagesnow'),90);
+renderOrders();draw();
+}
+</script>
+</body></html>
