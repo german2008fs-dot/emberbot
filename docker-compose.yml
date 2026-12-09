@@ -1,0 +1,14 @@
+# «Эмбер» — отдельный проект Docker со своим именем, своими контейнерами и настройками.
+# Порты наружу не открывает, поэтому не мешает другим сервисам на этом же сервере.
+name: ember
+services:
+  bot:
+    build: .
+    container_name: ember-bot
+    restart: unless-stopped
+    env_file: .env
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
