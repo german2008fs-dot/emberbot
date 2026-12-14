@@ -469,8 +469,11 @@ def serve():
 if __name__ == "__main__":
     if not BOT_TOKEN:
         raise SystemExit("Нет BOT_TOKEN. Добавь его в Variables на Railway.")
-    mode = os.environ.get("BOT_MODE", "pairs").strip().lower()
-    if mode == "pairs":
+    mode = os.environ.get("BOT_MODE", "meet").strip().lower()
+    if mode == "meet":
+        import meet  # вечер «С первого взгляда»; другие режимы: pairs, quest, shop
+        meet.main()
+    elif mode == "pairs":
         import pairs  # «10 шагов навстречу»; квест: BOT_MODE=quest, магазин: BOT_MODE=shop
         pairs.main()
     elif mode == "quest":

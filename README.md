@@ -30,10 +30,18 @@ sudo bash deploy/install.sh
 - `ADMIN_CHAT_ID` — куда слать заказы (узнать: `/id` в боте)
 - `WEBAPP_URL` — адрес Mini App, https
 
-## «10 шагов навстречу» (сейчас по умолчанию)
+## «С первого взгляда» (сейчас по умолчанию)
 
-`git pull && docker compose up -d --build` - бот становится ведущим парной игры.
-Другие режимы: строка в `.env` `BOT_MODE=quest` (квест) или `BOT_MODE=shop` (магазин и запись).
+`git pull && docker compose up -d --build` - бот ведёт вечер «Эмбер» × «Драгоценная душа».
+Другие режимы через `.env`: `BOT_MODE=pairs`, `BOT_MODE=quest`, `BOT_MODE=shop`.
+
+Гости: `/start` и имя, бот сам даёт номер и группу (Искра, Звезда, Луна, Снежинка).
+Организатор (ADMIN_CHAT_ID или код `admin_code`): «▶ Дальше», «🗒 Сценарий», «📣 Рассылка», «📊 Статистика»,
+`/missing`, `/who Луна-5`, `/left Луна-5`, `/reset да`. Тексты и вопросы - `meet_config.json` (своя версия - в `data/`).
+
+## «10 шагов навстречу»
+
+Включается строкой `BOT_MODE=pairs` в `.env`.
 
 Тексты, станции, наполнения и оттенки - в `pairs_config.json`. Свою версию кладите в `data/pairs_config.json`.
 Участники пишут боту `/start`, имя и номер пары. Помощники - код `helper_code`, организатор - `admin_code` или ADMIN_CHAT_ID.
