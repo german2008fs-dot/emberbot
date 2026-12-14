@@ -469,8 +469,12 @@ def serve():
 if __name__ == "__main__":
     if not BOT_TOKEN:
         raise SystemExit("Нет BOT_TOKEN. Добавь его в Variables на Railway.")
-    if os.environ.get("BOT_MODE", "quest").strip().lower() != "shop":
-        import quest  # квест «В поисках тепла» вместо магазина; вернуть магазин: BOT_MODE=shop
+    mode = os.environ.get("BOT_MODE", "pairs").strip().lower()
+    if mode == "pairs":
+        import pairs  # «10 шагов навстречу»; квест: BOT_MODE=quest, магазин: BOT_MODE=shop
+        pairs.main()
+    elif mode == "quest":
+        import quest  # квест «В поисках тепла»
         quest.main()
     threading.Thread(target=serve, daemon=True).start()
     log("Mini App раздаётся на порту", PORT)
