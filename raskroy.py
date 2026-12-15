@@ -152,7 +152,8 @@ def packed(answers):
 
 
 def app_url(chat):
-    """Всё, что нужно приложению, едет в адресе после #: своего сервера у Mini App нет."""
+    """Всё, что нужно приложению, едет в адресе (?d=...): своего сервера у Mini App нет.
+    Не после #: туда Telegram кладёт свои данные и затирает наши."""
     u = user(chat)
     t = user(u["target"]) if u.get("target") else None
     data = {"n": u["num"], "g": GROUPS.index(u["group"]), "nm": u["name"], "p": points(chat),
@@ -163,7 +164,7 @@ def app_url(chat):
         if S["phase"] == "revealed" and not u.get("found"):
             data["rt"] = tag(t)
     raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
-    return APP_URL + "#" + base64.urlsafe_b64encode(raw).decode().rstrip("=")
+    return APP_URL + "?d=" + base64.urlsafe_b64encode(raw).decode().rstrip("=")
 
 
 def org_url():
@@ -174,7 +175,7 @@ def org_url():
             "top": [[user(c)["num"], user(c)["name"][:14], points(c)] for c in top],
             "w": {k: v["label"][:40] for k, v in S["winners"].items()}}
     raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
-    return APP_URL + "#" + base64.urlsafe_b64encode(raw).decode().rstrip("=")
+    return APP_URL + "?d=" + base64.urlsafe_b64encode(raw).decode().rstrip("=")
 
 
 def undo_last(chat):
@@ -261,7 +262,7 @@ def demo_url():
     data = {"n": 7, "g": 0, "nm": "Пример гостя", "p": 5, "pe": 1, "pd": 1, "ps": 3, "a": a,
             "d": ["eyes", "style"], "s": max(S["slot"], 1), "ph": "c"}
     raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
-    return APP_URL + "#" + base64.urlsafe_b64encode(raw).decode().rstrip("=")
+    return APP_URL + "?d=" + base64.urlsafe_b64encode(raw).decode().rstrip("=")
 
 
 def apply_answers(chat, answers):
