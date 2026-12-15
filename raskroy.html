@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Раскрой меня</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Цвета брендов: поменяйте здесь (и в raskroy_config.json для карточек в чате) */
+  :root {
+    --base: #E8D9C5;      /* общая бежевая основа */
+    --paper: #F3EADF;     /* светлые карточки */
+    --ember: #8FA9BF;     /* Эмбер: пыльно-голубой */
+    --dd: #B7A2B8;        /* Драгоценная душа: заменить на её цвет */
+    --accent: #7A4E3A;    /* коричневый - только мелкие акценты */
+    --ink: #3B2A22;
+    --muted: #8A7466;
+    --line: rgba(122, 78, 58, .14);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--base); color: var(--ink); font-family: Montserrat, system-ui, sans-serif; }
+  body { padding: 16px 16px calc(84px + env(safe-area-inset-bottom)); min-height: 100vh; }
+  h1, h2, h3, p { margin: 0; }
+  .hero { border: 3px solid var(--ember); border-radius: 26px; padding: 6px; }
+  .hero-in { border: 1px solid var(--dd); border-radius: 20px; padding: 22px 18px 20px; text-align: center; background: var(--paper); }
+  .hero h1 { font-size: 30px; font-weight: 800; letter-spacing: -.5px; }
+  .hero .brands { font-size: 12.5px; color: var(--accent); margin-top: 4px; }
+  .hero .num { font-size: 76px; font-weight: 800; color: var(--ember); line-height: 1; margin-top: 16px; }
+  .hero .grp { font-size: 22px; font-weight: 700; margin-top: 6px; }
+  .hero .nm { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .pts { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .pt { background: var(--paper); border-radius: 16px; padding: 12px 8px; text-align: center; }
+  .pt b { display: block; font-size: 24px; font-weight: 800; }
+  .pt span { font-size: 11px; color: var(--muted); }
+  .pt.total { background: var(--ember); color: #fff; }
+  .pt.total span { color: rgba(255,255,255,.85); }
+  .sec { margin-top: 18px; }
+  .sec > h2 { font-size: 18px; font-weight: 700; margin: 0 2px 10px; }
+  .card { background: var(--paper); border-radius: 18px; padding: 14px; margin-bottom: 10px; }
+  .muted { color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+  .st { border-left: 5px solid var(--ember); }
+  .st.dd { border-left-color: var(--dd); }
+  .st-head { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .st-head h3 { font-size: 16px; font-weight: 700; flex: 1; }
+  .badge { font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 99px; background: var(--base); color: var(--ink); white-space: nowrap; }
+  .badge.now { background: var(--ember); color: #fff; }
+  .badge.ok { background: transparent; border: 1px solid var(--ember); color: var(--ember); }
+  .st.dd .badge.now { background: var(--dd); }
+  .st-body { margin-top: 12px; display: none; }
+  .st.open .st-body { display: block; }
+  .q { margin-top: 14px; }
+  .q p { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip { font: inherit; font-size: 13.5px; padding: 9px 13px; border-radius: 99px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+  .chip.on { background: var(--ember); border-color: var(--ember); color: #fff; font-weight: 600; }
+  .st.dd .chip.on { background: var(--dd); border-color: var(--dd); }
+  .chip:focus-visible, .tab:focus-visible, .btn:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input[type=text] { width: 100%; font: inherit; font-size: 15px; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); margin-top: 8px; }
+  .btn { display: block; width: 100%; font: inherit; font-size: 15px; font-weight: 700; padding: 14px; border: 0; border-radius: 14px; background: var(--ember); color: #fff; cursor: pointer; margin-top: 12px; }
+  .btn[disabled] { opacity: .45; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .row:last-child { border-bottom: 0; }
+  .row span:first-child { color: var(--muted); }
+  .row span:last-child { text-align: right; font-weight: 600; }
+  .row.now span { color: var(--ember); font-weight: 700; }
+  .code { font-size: 34px; font-weight: 800; letter-spacing: 6px; color: var(--ember); text-align: center; margin: 6px 0 2px; }
+  .big { font-size: 15px; line-height: 1.5; }
+  .rules { font-size: 14px; line-height: 1.55; }
+  .rules b { font-weight: 700; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--paper); border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
+  .tab { font: inherit; background: none; border: 0; padding: 6px 0; color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .tab i { font-style: normal; font-size: 20px; line-height: 1; filter: grayscale(.4); }
+  .tab.on { color: var(--ink); }
+  .tab.on i { filter: none; }
+  nav[hidden] { display: none; }
+  .row span:first-child { white-space: nowrap; }
+  .view { display: none; }
+  .view.on { display: block; }
+  .empty { text-align: center; padding: 60px 20px; }
+  @media (prefers-reduced-motion: no-preference) { .view.anim { animation: in .18s ease-out; } @keyframes in { from { opacity: 0; transform: translateY(4px); } } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav" hidden>
+  <button class="tab" data-v="me"><i>🤍</i>Я</button>
+  <button class="tab" data-v="st"><i>💙</i>Станции</button>
+  <button class="tab" data-v="plan"><i>📅</i>План</button>
+  <button class="tab" data-v="find"><i>🔎</i>Найди</button>
+  <button class="tab" data-v="rules"><i>🎁</i>Призы</button>
+</nav>
+<script>
+const CFG = {"groups": ["Искра", "Звезда", "Луна", "Снежинка"], "group_emoji": {"Искра": "✨", "Звезда": "⭐", "Луна": "🌙", "Снежинка": "❄️"}, "stations": {"eyes": {"name": "Глаза", "brand": "ember", "emoji": "💙", "text": "Рассмотрите оттенки своей радужки в зеркале, выберите подходящую палитру и посмотрите браслеты под цвет глаз.", "qs": ["eye", "eye2"]}, "style": {"name": "Стиль", "brand": "dd", "emoji": "🤍", "text": "Рассмотрите украшения и примеры стилей и выберите то, что вы с удовольствием носили бы сами. Правильных ответов нет.", "qs": ["style", "metal"]}, "aroma": {"name": "Аромат", "brand": "ember", "emoji": "💙", "text": "Попробуйте четыре аромата на бумажных полосках и выберите самый приятный.", "qs": ["aroma"]}, "quiz": {"name": "Квиз", "brand": "dd", "emoji": "🤍", "text": "Квиз о брендах и Новом годе проходит вживую. В конце ответьте здесь на три личных вопроса.", "qs": ["ny", "gift", "word"]}}, "routes": {"Искра": ["eyes", "style", "aroma", "quiz"], "Звезда": ["style", "aroma", "quiz", "eyes"], "Луна": ["aroma", "quiz", "eyes", "style"], "Снежинка": ["quiz", "eyes", "style", "aroma"]}, "slot_times": ["17:35–17:47", "17:47–17:59", "17:59–18:11", "18:11–18:23"], "questions": {"eye": {"q": "Основной цвет ваших глаз?", "opts": ["Голубые", "Серо-голубые", "Зелёные", "Серо-зелёные", "Карие", "Светло-карие", "Серые", "Тёмно-карие"]}, "eye2": {"q": "Какие дополнительные оттенки вы заметили? Выберите или напишите свой вариант.", "opts": ["Золотистый", "Зелёный", "Голубой", "Ореховый", "Серый", "Не заметил(а)"]}, "style": {"q": "Какой стиль украшений вам ближе?", "opts": ["Минимализм", "Классика", "Яркие и необычные", "Винтаж", "Не ношу украшения"]}, "metal": {"q": "Какой цвет металла?", "opts": ["Золото", "Серебро", "Сочетание"]}, "aroma": {"q": "Какой аромат понравился больше всего?", "opts": ["Ваниль", "Апельсин", "Хвоя", "Корица", "Без аромата"]}, "ny": {"q": "Как вы предпочитаете встречать Новый год?", "opts": ["Дома", "С друзьями", "На вечеринке", "В путешествии"]}, "gift": {"q": "Какой подарок вам приятнее получать?", "opts": ["Практичный", "Эмоциональный", "Персонализированный", "Сюрприз"]}, "word": {"q": "С каким словом у вас ассоциируется Новый год? Напишите одно слово (до 30 символов).", "opts": [], "max": 30}}, "schedule": [["17:00–17:20", "Сбор гостей, фуршет, фото"], ["17:20–17:30", "Открытие и презентации брендов"], ["17:30–17:35", "Разделение на группы"], ["17:35–18:23", "Четыре станции"], ["18:23–18:33", "Перерыв, сбор анкет закрывается"], ["18:33–18:38", "Правила игры"], ["18:38–19:10", "Игра-знакомство"], ["19:10–19:20", "Раскрытие анкет"], ["19:20–19:28", "Свободное общение"], ["19:28–19:40", "Пожелания и розыгрыш"], ["19:40–19:45", "Общее фото"]], "prizes": ["Главный приз от «Эмбер» и «Драгоценной души»", "Приз от «Эмбер»", "Приз от «Драгоценной души»"], "rules": "<b>Как получить баллы<\/b>\n💙🤍 +1 балл за каждую из четырёх станций: ответьте на вопросы в боте.\n✨ +3 балла за «Супер шанс» - весёлое задание от организаторов.\n\n<b>Призы<\/b>\n{prizes}\n\n<b>Розыгрыш<\/b> в 19:28–19:40. Чем больше баллов, тем выше шанс. Один человек выигрывает не больше одного приза.\n\n<b>Игра «Найди человека»<\/b>\nПосле перерыва вы получите анонимную анкету гостя из вашей группы. Найдите его, общаясь, и введите его игровой код или номер. Две попытки.", "brands_plain": "Эмбер и Драгоценная душа"};
+const tg = window.Telegram && Telegram.WebApp;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function decode() {
+  try {
+    let h = location.hash.slice(1).replace(/-/g, "+").replace(/_/g, "/");
+    while (h.length % 4) h += "=";
+    const bin = atob(h);
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+  } catch (e) { return null; }
+}
+const D = decode();
+const val = (q, v) => (typeof v === "number" ? (CFG.questions[q].opts[v] ?? "") : (v ?? ""));
+const draft = {};   // изменения, которые ещё не отправлены
+
+function station(key) { return CFG.stations[key]; }
+function group() { return CFG.groups[D.g]; }
+function route() { return CFG.routes[group()]; }
+
+function meView() {
+  const a = D.a || {};
+  const line = (label, q1, q2) => `<div class="row"><span>${label}</span><span>${esc([val(q1, a[q1]), q2 ? val(q2, a[q2]) : ""].filter(Boolean).join(", ") || "—")}</span></div>`;
+  return `
+  <div class="hero"><div class="hero-in">
+    <h1>Раскрой меня</h1><p class="brands">${esc(CFG.brands_plain)}</p>
+    <div class="num">№${D.n}</div>
+    <div class="grp">${esc(CFG.group_emoji[group()] || "")} ${esc(group())}</div>
+    <div class="nm">${esc(D.nm)}</div>
+  </div></div>
+  <div class="pts">
+    <div class="pt total"><b>${D.p}</b><span>баллов</span></div>
+    <div class="pt"><b>${D.pe}</b><span>Эмбер</span></div>
+    <div class="pt"><b>${D.pd}</b><span>Душа</span></div>
+    <div class="pt"><b>${D.ps}</b><span>Супер шанс</span></div>
+  </div>
+  <div class="sec"><h2>Мои ответы</h2><div class="card">
+    ${line("Глаза", "eye", "eye2")}${line("Украшения", "style", "metal")}${line("Аромат", "aroma")}
+    ${line("Новый год", "ny")}${line("Подарок", "gift")}${line("Ассоциация", "word")}
+  </div></div>`;
+}
+
+function stView() {
+  const open = D.ph === "c";
+  const cards = route().map((key, i) => {
+    const s = station(key), n = i + 1, done = (D.d || []).includes(key);
+    const badge = n === D.s ? `<span class="badge now">Сейчас</span>` : done ? `<span class="badge ok">✓ +1</span>` : `<span class="badge">${esc(CFG.slot_times[i])}</span>`;
+    const qs = s.qs.map((q) => {
+      const Q = CFG.questions[q], cur = q in draft ? draft[q] : (D.a || {})[q];
+      const chips = Q.opts.map((o, j) => `<button class="chip ${cur === j ? "on" : ""}" data-q="${q}" data-j="${j}" ${open ? "" : "disabled"}>${esc(o)}</button>`).join("");
+      const own = typeof cur === "string" ? cur : "";
+      return `<div class="q"><p>${esc(Q.q)}</p><div class="chips">${chips}</div>
+        ${open ? `<input type="text" maxlength="${Q.max || 60}" placeholder="${Q.opts.length ? "Свой вариант" : "Одно слово"}" data-q="${q}" value="${esc(own)}">` : (own ? `<p class="muted">${esc(own)}</p>` : "")}</div>`;
+    }).join("");
+    const isOpen = n === D.s || (!D.s && i === 0);
+    return `<div class="card st ${s.brand === "dd" ? "dd" : ""} ${isOpen ? "open" : ""}">
+      <div class="st-head" data-toggle><span>${s.emoji}</span><h3>${esc(s.name)}</h3>${badge}</div>
+      <div class="st-body"><p class="muted">${esc(s.text)}</p>${qs}</div></div>`;
+  }).join("");
+  const note = open ? `<p class="muted" style="margin:0 2px 10px">За каждую станцию, где есть все ответы, +1 балл. Нажмите «Сохранить» внизу.</p>`
+                    : `<p class="muted" style="margin:0 2px 10px">Сбор анкет закрыт, ответы уже не меняются.</p>`;
+  return `<div class="sec" style="margin-top:0"><h2>Станции группы ${esc(group())}</h2>${note}${cards}
+    ${open ? `<button class="btn" id="save" ${Object.keys(draft).length ? "" : "disabled"}>Сохранить ответы</button>` : ""}</div>`;
+}
+
+function planView() {
+  const now = new Date(Date.now() + 3 * 3600e3).toISOString().slice(11, 16);   // московское время
+  const r = route().map((key, i) => `<div class="row ${i + 1 === D.s ? "now" : ""}"><span>${CFG.slot_times[i]}</span><span>${station(key).emoji} ${esc(station(key).name)}</span></div>`).join("");
+  const all = CFG.schedule.map(([t, w]) => { const [a, b] = t.split("–"); return `<div class="row ${a <= now && now < b ? "now" : ""}"><span>${t}</span><span>${esc(w)}</span></div>`; }).join("");
+  return `<div class="sec" style="margin-top:0"><h2>Маршрут группы ${esc(group())}</h2><div class="card">${r}</div></div>
+    <div class="sec"><h2>Вечер</h2><div class="card">${all}</div></div>`;
+}
+
+function findView() {
+  if (!D.t) {
+    const msg = D.ph === "c" || D.ph === "l" ? "Игра начнётся после перерыва: здесь появится анонимная анкета гостя из вашей группы."
+                                              : "У вас нет анкеты для поиска. Подойдите к организатору 🤍";
+    return `<div class="card empty"><p class="big">🔎</p><p class="muted" style="margin-top:8px">${msg}</p></div>`;
+  }
+  const t = D.t;
+  const row = (l, v) => `<div class="row"><span>${l}</span><span>${esc(v || "—")}</span></div>`;
+  const left = 2 - (D.tr || 0);
+  const action = D.f ? `<div class="card" style="text-align:center"><p class="big">🎉 Вы нашли своего человека!</p></div>`
+    : D.rt ? `<div class="card" style="text-align:center"><p class="big">Ваш человек: <b>${esc(D.rt)}</b></p><p class="muted">Организаторы помогут встретиться.</p></div>`
+    : left <= 0 ? `<div class="card"><p class="muted">Попытки закончились. Обратитесь к организатору 🤍</p></div>`
+    : `<div class="card"><p style="font-weight:600">Нашли? Введите его игровой код или номер</p>
+       <input type="text" id="guess" inputmode="numeric" maxlength="4" placeholder="Например, 4821">
+       <button class="btn" id="check">Проверить</button><p class="muted" style="margin-top:8px">Попыток осталось: ${left}</p></div>`;
+  return `<div class="sec" style="margin-top:0"><h2>🎁 Твой загадочный человек</h2><div class="card">
+      ${row("Глаза", [val("eye", t.eye), val("eye2", t.eye2)].filter(Boolean).join(", "))}
+      ${row("Украшения", [val("style", t.style), val("metal", t.metal)].filter(Boolean).join(", "))}
+      ${row("Аромат", val("aroma", t.aroma))}${row("Подарок", val("gift", t.gift))}
+      ${row("Новый год", [val("ny", t.ny), val("word", t.word)].filter(Boolean).join("; ассоциация - "))}
+    </div><p class="muted" style="margin:0 2px 12px">Показывать анкету и спрашивать «чья она?» нельзя - общайтесь и задавайте вопросы.</p>
+    ${action}
+    <div class="card" style="text-align:center"><p class="muted">Ваш игровой код - покажите тому, кто вас нашёл</p><div class="code">${esc(D.c)}</div></div></div>`;
+}
+
+function rulesView() {
+  const prizes = CFG.prizes.map((p) => "🎁 " + esc(p)).join("<br>");
+  return `<div class="card rules">${CFG.rules.replace("{prizes}", prizes).replace(/\n/g, "<br>")}</div>`;
+}
+
+const VIEWS = { me: meView, st: stView, plan: planView, find: findView, rules: rulesView };
+let view = "me";
+
+function render(anim) {
+  $("#app").innerHTML = `<div class="view on ${anim ? "anim" : ""}">${VIEWS[view]()}</div>`;
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.v === view));
+  bind();
+}
+
+function send(obj) {
+  if (tg && tg.sendData) tg.sendData(JSON.stringify(obj));
+  else alert("Откройте приложение кнопкой в боте");
+}
+
+function bind() {
+  document.querySelectorAll("[data-toggle]").forEach((h) => h.onclick = () => h.parentElement.classList.toggle("open"));
+  document.querySelectorAll(".chip").forEach((c) => c.onclick = () => {
+    draft[c.dataset.q] = +c.dataset.j;
+    const keep = [...document.querySelectorAll(".st.open")].map((e) => e.querySelector("h3").textContent);
+    render(); reopen(keep);
+  });
+  document.querySelectorAll("input[data-q]").forEach((i) => i.oninput = () => {
+    const v = i.value.trim();
+    if (v) draft[i.dataset.q] = v; else delete draft[i.dataset.q];
+    document.querySelectorAll(`.chip[data-q="${i.dataset.q}"]`).forEach((c) => c.classList.toggle("on", false));
+    const b = $("#save"); if (b) b.disabled = !Object.keys(draft).length;
+  });
+  const save = $("#save");
+  if (save) save.onclick = () => send({ t: "ans", a: draft });
+  const check = $("#check");
+  if (check) check.onclick = () => { const c = $("#guess").value.replace(/\D/g, ""); if (c) send({ t: "guess", c }); };
+}
+
+function reopen(titles) {
+  document.querySelectorAll(".st").forEach((e) => e.classList.toggle("open", titles.includes(e.querySelector("h3").textContent)));
+}
+
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor("#E8D9C5"); tg.setBackgroundColor("#E8D9C5"); } catch (e) {} }
+if (!D) {
+  $("#app").innerHTML = `<div class="empty"><h2>Раскрой меня 🤍</h2><p class="muted" style="margin-top:10px">Откройте приложение кнопкой «🤍 Открыть приложение» в боте.</p></div>`;
+} else {
+  $("#nav").hidden = false;
+  document.querySelectorAll(".tab").forEach((b) => b.onclick = () => { view = b.dataset.v; render(true); window.scrollTo(0, 0); });
+  if (D.t && D.ph === "d") view = "find"; else if (D.s && D.ph === "c") view = "st";
+  render();
+}
+</script>
+</body>
+</html>

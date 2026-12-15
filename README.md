@@ -41,7 +41,8 @@ ORG_PASSWORD=придумайте-пароль
 ```
 Главный админ - `ADMIN_CHAT_ID` (может `/addorg ID` и `/wipe да`).
 Тексты, цвета, логотипы, станции, призы, баллы и режим розыгрыша - `raskroy_config.json` (своя версия - `data/raskroy_config.json`).
-Данные вечера - `data/raskroy.json`. Карточки гостя рисует Pillow (`assets/`: шрифт Montserrat, логотипы).
+Данные вечера - `data/raskroy.json`.
+Mini App - `raskroy.html` на GitHub Pages (собирается командой `python3 build_app.py` из `raskroy_app.template.html` и конфига). Адрес меняется переменной `RASKROY_APP_URL`, пустое значение убирает кнопку. Карточки гостя рисует Pillow (`assets/`: шрифт Montserrat, логотипы).
 
 ## «С первого взгляда»
 

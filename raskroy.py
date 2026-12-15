@@ -11,6 +11,7 @@
 Все тексты, цвета, станции, призы и баллы - в raskroy_config.json (своя версия - data/raskroy_config.json).
 Данные вечера - data/raskroy.json (имена, ответы, баллы, журнал). /wipe да - удалить всё после вечера.
 """
+import base64
 import csv
 import io
 import json
@@ -28,6 +29,9 @@ STATE_FILE = os.path.join(DATA_DIR, "raskroy.json")
 CONFIG_PATHS = [os.path.join(DATA_DIR, "raskroy_config.json"), os.path.join(HERE, "raskroy_config.json")]
 ORG_PASSWORD = os.environ.get("ORG_PASSWORD", "").strip()
 ENV_ORGS = {int(x) for x in re.findall(r"\d+", os.environ.get("ORGANIZER_IDS", ""))}
+# Mini App «Раскрой меня» (страница raskroy.html на GitHub Pages). Пустая строка в .env выключает кнопку.
+APP_URL = os.environ.get("RASKROY_APP_URL", "https://german2008fs-dot.github.io/emberbot/raskroy.html").strip()
+B_APP = "🤍 Открыть приложение"
 
 # кнопки гостя
 B_PLAN, B_PTS, B_ANS, B_FIND, B_RULES = "📅 Моё расписание", "⭐ Мои баллы", "📝 Мои ответы", "🔎 Найди человека", "🎁 Правила и призы"
@@ -125,8 +129,58 @@ def menu(chat):
     if is_org(chat):
         return kb([[B_NEXT, B_PANEL], [B_SEND, B_TABLE]])
     if user(chat):
-        return kb([[B_PLAN, B_PTS], [B_ANS, B_FIND], [B_RULES]])
+        rows = kb([[B_PLAN, B_PTS], [B_ANS, B_FIND], [B_RULES]])
+        if APP_URL:
+            rows["keyboard"].insert(0, [{"text": B_APP, "web_app": {"url": app_url(chat)}}])
+        return rows
     return {"remove_keyboard": True}
+
+
+def packed(answers):
+    """Ответы коротко: номер варианта, если ответ из кнопок, иначе сам текст."""
+    out = {}
+    for q, v in (answers or {}).items():
+        opts = Q.get(q, {}).get("opts", [])
+        out[q] = opts.index(v) if v in opts else v
+    return out
+
+
+def app_url(chat):
+    """Всё, что нужно приложению, едет в адресе после #: своего сервера у Mini App нет."""
+    u = user(chat)
+    t = user(u["target"]) if u.get("target") else None
+    data = {"n": u["num"], "g": GROUPS.index(u["group"]), "nm": u["name"], "p": points(chat),
+            "pe": points(chat, "ember"), "pd": points(chat, "dd"), "ps": points(chat, "super"),
+            "a": packed(u.get("ans")), "d": u.get("done", []), "s": S["slot"], "ph": S["phase"][0]}
+    if t and S["phase"] in ("dealt", "revealed"):
+        data.update(t=packed(t.get("ans")), f=1 if u.get("found") else 0, tr=u.get("tries", 0), c=u["code"])
+        if S["phase"] == "revealed" and not u.get("found"):
+            data["rt"] = tag(t)
+    raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
+    return APP_URL + "#" + base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+def apply_answers(chat, answers):
+    """Ответы из Mini App: сохраняем все сразу, за каждую законченную станцию +1 балл."""
+    u = user(chat)
+    if S["phase"] != "collect":
+        say(chat, "Сбор анкет уже закрыт, ответы не изменились.")
+        return
+    saved = 0
+    for q, v in (answers or {}).items():
+        if q in Q and str(v).strip():
+            opts = Q[q]["opts"]
+            v = opts[v] if isinstance(v, int) and 0 <= v < len(opts) else str(v).strip()
+            u.setdefault("ans", {})[q] = v[:Q[q].get("max", 60)]
+            saved += 1
+    u.pop("asking", None)
+    save_state()
+    for key, st in ST.items():
+        if all(u["ans"].get(x) for x in st["qs"]) and key not in u.setdefault("done", []):
+            u["done"].append(key)
+            save_state()
+            add_points(chat, CFG["station_points"], st["brand"], "bot", f"станция «{st['name']}»")
+    say(chat, f"Ответы сохранены ✅ ({saved})" if saved else "Ничего не выбрано.")
 
 
 def say(chat, text, **extra):
@@ -878,6 +932,18 @@ def handle(upd):
         return
     if u.get("left"):
         say(chat, "Вы отмечены как ушедший гость. Если это ошибка - подойдите к организатору 🤍")
+        return
+    if msg.get("web_app_data"):
+        try:
+            data = json.loads(msg["web_app_data"]["data"])
+        except ValueError:
+            data = {}
+        if data.get("t") == "ans":
+            apply_answers(chat, data.get("a"))
+        elif data.get("t") == "guess" and S["phase"] == "dealt":
+            on_guess(chat, re.sub(r"\D", "", str(data.get("c", "")))[:4])
+        elif data.get("t") == "guess":
+            say(chat, "Игра «Найди человека» сейчас не идёт.")
         return
     # гость
     if text == B_PLAN:
