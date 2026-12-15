@@ -30,10 +30,22 @@ sudo bash deploy/install.sh
 - `ADMIN_CHAT_ID` — куда слать заказы (узнать: `/id` в боте)
 - `WEBAPP_URL` — адрес Mini App, https
 
-## «С первого взгляда» (сейчас по умолчанию)
+## «Раскрой меня» (сейчас по умолчанию)
 
-`git pull && docker compose up -d --build` - бот ведёт вечер «Эмбер» × «Драгоценная душа».
-Другие режимы через `.env`: `BOT_MODE=pairs`, `BOT_MODE=quest`, `BOT_MODE=shop`.
+`git pull && docker compose up -d --build`. Другие режимы через `.env`: `BOT_MODE=meet`, `pairs`, `quest`, `shop`.
+
+Добавьте в `.env`:
+```
+ORGANIZER_IDS=111111111,222222222
+ORG_PASSWORD=придумайте-пароль
+```
+Главный админ - `ADMIN_CHAT_ID` (может `/addorg ID` и `/wipe да`).
+Тексты, цвета, логотипы, станции, призы, баллы и режим розыгрыша - `raskroy_config.json` (своя версия - `data/raskroy_config.json`).
+Данные вечера - `data/raskroy.json`. Карточки гостя рисует Pillow (`assets/`: шрифт Montserrat, логотипы).
+
+## «С первого взгляда»
+
+Включается строкой `BOT_MODE=meet` в `.env`.
 
 Гости: `/start` и имя, бот сам даёт номер и группу (Искра, Звезда, Луна, Снежинка).
 Организатор (ADMIN_CHAT_ID или код `admin_code`): «▶ Дальше», «🗒 Сценарий», «📣 Рассылка», «📊 Статистика»,
