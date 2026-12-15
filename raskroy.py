@@ -192,6 +192,16 @@ def undo_last(chat):
     return e
 
 
+def make_org(chat, name):
+    """Сделать организатором. Если человек уже зарегистрировался гостем - убрать его из игры и розыгрыша."""
+    if int(chat) not in S["orgs"]:
+        S["orgs"].append(int(chat))
+    S.setdefault("org_names", {})[str(chat)] = name
+    if user(chat) and not user(chat).get("left"):
+        mark_left(int(chat))
+    save_state()
+
+
 def org_app_action(chat, d):
     """Действия из пульта организатора (Mini App). Подтверждение уже спросило приложение."""
     t = d.get("t")
@@ -981,11 +991,14 @@ def on_org_message(chat, msg, text, cmd, arg):
         if not is_main(chat):
             say(chat, "Добавлять организаторов может только главный админ.")
         elif arg.strip().isdigit():
-            S["orgs"].append(int(arg.strip()))
-            save_state()
+            make_org(int(arg.strip()), arg.strip())
             say(chat, f"Организатор {arg.strip()} добавлен. Пусть напишет боту /start.")
         else:
             say(chat, "Формат: /addorg 123456789")
+    elif cmd == "/orgs":
+        names = S.get("org_names", {})
+        say(chat, f"🛠 <b>Организаторы: {len(orgs())}</b>\n" + "\n".join(
+            f"{'👑 ' if is_main(o) else ''}{esc(names.get(str(o), str(o)))} ({o})" for o in orgs()))
     elif cmd == "/wipe":
         if not is_main(chat):
             say(chat, "Удалить данные может только главный админ.")
@@ -1034,13 +1047,16 @@ def handle(upd):
     if is_org(chat):
         on_org_message(chat, msg, text, cmd, arg)
         return
+    if ORG_PASSWORD and text == ORG_PASSWORD:
+        make_org(chat, msg.get("from", {}).get("first_name", str(chat)))
+        PENDING.pop(chat, None)
+        say(chat, "🛠 Вы организатор «Раскрой меня». Сверху кнопка «🛠 Пульт организатора», ниже - кнопки в чате.")
+        for o in orgs():
+            if o != chat:
+                send(o, f"🛠 Новый организатор: {esc(S['org_names'][str(chat)])}. Всего: {len(orgs())}")
+        return
     if not u:
-        if ORG_PASSWORD and text == ORG_PASSWORD:
-            S["orgs"].append(int(chat))
-            S.setdefault("org_names", {})[str(chat)] = msg.get("from", {}).get("first_name", str(chat))
-            save_state()
-            say(chat, "🛠 Вы организатор. Кнопки внизу.")
-        elif PENDING.get(chat, {}).get("what") == "name" and text and not cmd:
+        if PENDING.get(chat, {}).get("what") == "name" and text and not cmd:
             PENDING.pop(chat, None)
             register(chat, text)
         else:
