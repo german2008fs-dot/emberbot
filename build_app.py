@@ -4,7 +4,7 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 cfg = json.load(open(os.path.join(HERE, "raskroy_config.json"), encoding="utf-8"))
-keys = ["groups", "group_emoji", "stations", "routes", "slot_times", "questions", "schedule", "prizes", "rules"]
+keys = ["groups", "group_emoji", "stations", "routes", "slot_times", "questions", "schedule", "prizes", "rules", "presets"]
 data = {k: cfg[k] for k in keys}
 data["brands_plain"] = cfg["brands"].replace("«", "").replace("»", "")
 tpl = open(os.path.join(HERE, "raskroy_app.template.html"), encoding="utf-8").read()

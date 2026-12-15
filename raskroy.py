@@ -33,6 +33,7 @@ ENV_ORGS = {int(x) for x in re.findall(r"\d+", os.environ.get("ORGANIZER_IDS", "
 APP_URL = os.environ.get("RASKROY_APP_URL", "https://german2008fs-dot.github.io/emberbot/raskroy.html").strip()
 B_APP = "🤍 Открыть приложение"
 B_DEMO = "👀 Приложение глазами гостя"
+B_ORGAPP = "🛠 Пульт организатора"
 
 # кнопки гостя
 B_PLAN, B_PTS, B_ANS, B_FIND, B_RULES = "📅 Моё расписание", "⭐ Мои баллы", "📝 Мои ответы", "🔎 Найди человека", "🎁 Правила и призы"
@@ -130,6 +131,7 @@ def menu(chat):
     if is_org(chat):
         rows = kb([[B_NEXT, B_PANEL], [B_SEND, B_TABLE]])
         if APP_URL:
+            rows["keyboard"].insert(0, [{"text": B_ORGAPP, "web_app": {"url": org_url()}}])
             rows["keyboard"].append([{"text": B_DEMO, "web_app": {"url": demo_url()}}])
         return rows
     if user(chat):
@@ -162,6 +164,95 @@ def app_url(chat):
             data["rt"] = tag(t)
     raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
     return APP_URL + "#" + base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+def org_url():
+    """Пульт организатора в Mini App: сводка вечера едет в адресе, действия возвращаются боту."""
+    top = sorted(guests(), key=lambda c: (-points(c), user(c)["num"]))[:5]
+    data = {"o": 1, "s": S["slot"], "ph": S["phase"][0], "sc": 1 if S.get("super") else 0,
+            "gc": [len(guests(g)) for g in GROUPS],
+            "top": [[user(c)["num"], user(c)["name"][:14], points(c)] for c in top],
+            "w": {k: v["label"][:40] for k, v in S["winners"].items()}}
+    raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
+    return APP_URL + "#" + base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+def undo_last(chat):
+    mine = [e for e in S["log"] if e["by"] == chat and not e["undone"] and e["pts"]]
+    if not mine:
+        return None
+    e = mine[-1]
+    e["undone"] = True
+    S["log"].append({"id": S["next_id"], "ts": datetime.now(MSK).strftime("%H:%M:%S"), "to": e["to"], "pts": 0,
+                     "kind": "minus", "note": f"отмена начисления №{e['id']}", "by": chat, "undone": False})
+    S["next_id"] += 1
+    save_state()
+    say(e["to"], f"🔸 Начисление {e['pts']:+d} отменено организатором. Всего: <b>{points(e['to'])}</b>")
+    return e
+
+
+def org_app_action(chat, d):
+    """Действия из пульта организатора (Mini App). Подтверждение уже спросило приложение."""
+    t = d.get("t")
+    nums = re.findall(r"\d+", str(d.get("n", "")))
+    aud = str(d.get("aud", "all"))
+    if aud not in ("all", "org") and not (aud.isdigit() and int(aud) < len(GROUPS)):
+        aud = "all"
+    if t == "next":
+        next_station(chat)
+    elif t == "pts" and d.get("k") in KIND:
+        kind = d["k"]
+        pts = CFG["super_chance_points"] if kind == "super" else -1 if kind == "minus" else CFG["station_points"]
+        done, miss = [], []
+        for n in nums:
+            g = find_guests(n)
+            if g:
+                add_points(g[0], pts, kind, chat, KIND[kind])
+                done.append(f"№{n}")
+            else:
+                miss.append(n)
+        say(chat, f"{KIND[kind]} {pts:+d}: {', '.join(done) or 'никому'}" + (f"\nНе нашёл номера: {', '.join(miss)}" if miss else ""))
+    elif t == "left":
+        out = []
+        for n in nums:
+            g = find_guests(n)
+            if g and not user(g[0]).get("left"):
+                mark_left(g[0])
+                out.append(f"№{n}")
+        say(chat, f"🚪 Отмечены ушедшими: {', '.join(out) or 'никто'}.")
+    elif t == "super" and str(d.get("text", "")).strip():
+        S["super"] = {"aud": aud, "at": datetime.now(MSK).strftime("%H:%M")}
+        save_state()
+        targets = audience(aud)
+        broadcast(targets, f"✨ <b>Супер шанс +{CFG['super_chance_points']}!</b>\n{esc(str(d['text'])[:1500])}")
+        say(chat, f"✨ Супер шанс отправлен: {len(set(targets))}. Выполнивших отметьте в пульте.")
+    elif t == "bc" and str(d.get("text", "")).strip():
+        targets = [c for c in set(audience(aud)) if c != chat]
+        broadcast(targets, esc(str(d["text"])[:3000]))
+        say(chat, f"📣 Отправлено: {len(targets)}.")
+    elif t == "an":
+        a = d.get("a")
+        if a == "close":
+            S["phase"] = "closed" if S["phase"] == "collect" else S["phase"]
+            save_state()
+            say(chat, "🔒 Сбор анкет закрыт.")
+        elif a == "deal":
+            say(chat, "🎲 Анкеты розданы.\n" + esc(deal()))
+        elif a == "reveal":
+            say(chat, "🔓 Раскрыто. Кого свести:\n" + esc(reveal()))
+        elif a == "status":
+            say(chat, game_status())
+    elif t == "draw" and str(d.get("i", "")).isdigit() and int(d["i"]) < len(CFG["prizes"]):
+        do_draw(chat, str(d["i"]))
+    elif t == "undo":
+        e = undo_last(chat)
+        say(chat, f"↩️ Отменено: {e['pts']:+d} → {esc(tag(user(e['to'])))}" if e else "Ваших начислений пока нет.")
+    elif t == "table":
+        send(chat, table_text(), reply_markup=table_kb())
+    elif t == "export":
+        export(chat)
+    else:
+        say(chat, "Не понял действие из пульта.")
 
 
 def demo_url():
@@ -815,8 +906,15 @@ def on_callback(cq):
 
 def on_org_message(chat, msg, text, cmd, arg):
     if msg.get("web_app_data"):
-        say(chat, "Это пример приложения для организаторов - ответы из него никуда не сохраняются. "
-                  "У гостей кнопка «🤍 Открыть приложение» появляется после регистрации.")
+        try:
+            d = json.loads(msg["web_app_data"]["data"])
+        except ValueError:
+            d = {}
+        if d.get("o"):
+            org_app_action(chat, d)
+        else:
+            say(chat, "Это пример приложения гостя - ответы из него никуда не сохраняются. "
+                      "У гостей кнопка «🤍 Открыть приложение» появляется после регистрации.")
         return
     pend = PENDING.get(chat, {})
     what = pend.get("what")
