@@ -32,6 +32,7 @@ ENV_ORGS = {int(x) for x in re.findall(r"\d+", os.environ.get("ORGANIZER_IDS", "
 # Mini App «Раскрой меня» (страница raskroy.html на GitHub Pages). Пустая строка в .env выключает кнопку.
 APP_URL = os.environ.get("RASKROY_APP_URL", "https://german2008fs-dot.github.io/emberbot/raskroy.html").strip()
 B_APP = "🤍 Открыть приложение"
+B_DEMO = "👀 Приложение глазами гостя"
 
 # кнопки гостя
 B_PLAN, B_PTS, B_ANS, B_FIND, B_RULES = "📅 Моё расписание", "⭐ Мои баллы", "📝 Мои ответы", "🔎 Найди человека", "🎁 Правила и призы"
@@ -127,7 +128,10 @@ def ikb(rows):
 
 def menu(chat):
     if is_org(chat):
-        return kb([[B_NEXT, B_PANEL], [B_SEND, B_TABLE]])
+        rows = kb([[B_NEXT, B_PANEL], [B_SEND, B_TABLE]])
+        if APP_URL:
+            rows["keyboard"].append([{"text": B_DEMO, "web_app": {"url": demo_url()}}])
+        return rows
     if user(chat):
         rows = kb([[B_PLAN, B_PTS], [B_ANS, B_FIND], [B_RULES]])
         if APP_URL:
@@ -156,6 +160,15 @@ def app_url(chat):
         data.update(t=packed(t.get("ans")), f=1 if u.get("found") else 0, tr=u.get("tries", 0), c=u["code"])
         if S["phase"] == "revealed" and not u.get("found"):
             data["rt"] = tag(t)
+    raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
+    return APP_URL + "#" + base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+def demo_url():
+    """Пример для организаторов: как приложение выглядит у гостя (данные выдуманные)."""
+    a = {"eye": 4, "eye2": 1, "style": 0, "metal": 0}
+    data = {"n": 7, "g": 0, "nm": "Пример гостя", "p": 5, "pe": 1, "pd": 1, "ps": 3, "a": a,
+            "d": ["eyes", "style"], "s": max(S["slot"], 1), "ph": "c"}
     raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
     return APP_URL + "#" + base64.urlsafe_b64encode(raw).decode().rstrip("=")
 
@@ -801,6 +814,10 @@ def on_callback(cq):
 
 
 def on_org_message(chat, msg, text, cmd, arg):
+    if msg.get("web_app_data"):
+        say(chat, "Это пример приложения для организаторов - ответы из него никуда не сохраняются. "
+                  "У гостей кнопка «🤍 Открыть приложение» появляется после регистрации.")
+        return
     pend = PENDING.get(chat, {})
     what = pend.get("what")
     if what and not cmd and text not in (B_NEXT, B_PANEL, B_SEND, B_TABLE):
