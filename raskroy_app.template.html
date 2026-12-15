@@ -49,6 +49,7 @@
   .badge.ok { background: transparent; border: 1px solid var(--ember); color: var(--ember); }
   .st.dd .badge.now { background: var(--dd); }
   .st-body { margin-top: 12px; display: none; }
+  .st-img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; margin-bottom: 12px; }
   .st.open .st-body { display: block; }
   .q { margin-top: 14px; }
   .q p { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
@@ -154,7 +155,7 @@ function stView() {
     const isOpen = n === D.s || (!D.s && i === 0);
     return `<div class="card st ${s.brand === "dd" ? "dd" : ""} ${isOpen ? "open" : ""}">
       <div class="st-head" data-toggle><span>${s.emoji}</span><h3>${esc(s.name)}</h3>${badge}</div>
-      <div class="st-body"><p class="muted">${esc(s.text)}</p>${qs}</div></div>`;
+      <div class="st-body">${s.image ? `<img class="st-img" src="${esc(s.image)}" alt="${esc(s.name)}">` : ""}<p class="muted">${esc(s.text)}</p>${qs}</div></div>`;
   }).join("");
   const note = open ? `<p class="muted" style="margin:0 2px 10px">За каждую станцию, где есть все ответы, +1 балл. Нажмите «Сохранить» внизу.</p>`
                     : `<p class="muted" style="margin:0 2px 10px">Сбор анкет закрыт, ответы уже не меняются.</p>`;

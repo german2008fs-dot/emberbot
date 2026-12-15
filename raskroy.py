@@ -850,6 +850,16 @@ def audience(key):
     return guests(GROUPS[int(key)])
 
 
+def station_post(chat, s, caption):
+    """Станция с обложкой (картинка с GitHub Pages), если она есть; иначе просто текст."""
+    if s.get("image") and APP_URL:
+        url = APP_URL.rsplit("/", 1)[0] + "/" + s["image"]
+        r = tg("sendPhoto", chat_id=chat, photo=url, caption=caption, parse_mode="HTML", reply_markup=menu(chat))
+        if r and r.get("ok"):
+            return
+    say(chat, caption)
+
+
 def next_station(chat):
     if S["slot"] >= 4:
         say(chat, "Все четыре станции уже пройдены.")
@@ -861,7 +871,7 @@ def next_station(chat):
     n = S["slot"]
     for c in guests():
         s = ST[station_of(user(c)["group"], n)]
-        say(c, ("" if first else CFG["signal"] + "\n\n") + f"{s['emoji']} <b>Станция {n} из 4: «{esc(s['name'])}»</b>\n{esc(s['text'])}")
+        station_post(c, s, ("" if first else CFG["signal"] + "\n\n") + f"{s['emoji']} <b>Станция {n} из 4: «{esc(s['name'])}»</b>\n{esc(s['text'])}")
         ask_next(c, s["qs"])
     say(chat, f"Отправлено: станция {n} из 4 ({len(guests())} гостям)." + (" Это последняя." if n == 4 else ""))
 
@@ -886,7 +896,7 @@ def register(chat, name):
                     "Задания станций будут приходить сюда.")
     if S["slot"]:
         s = ST[station_of(g, S["slot"])]
-        say(chat, f"Сейчас идёт станция «{esc(s['name'])}». {esc(s['text'])}")
+        station_post(chat, s, f"{s['emoji']} Сейчас идёт станция «{esc(s['name'])}». {esc(s['text'])}")
         ask_next(chat, s["qs"])
 
 

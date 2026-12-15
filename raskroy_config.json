@@ -25,16 +25,16 @@
   "slot_minutes": 12,
 
   "stations": {
-    "eyes": {"name": "Глаза", "brand": "ember", "emoji": "💙",
+    "eyes": {"image": "assets/stations/eyes.jpg", "name": "Глаза", "brand": "ember", "emoji": "💙",
              "text": "Рассмотрите оттенки своей радужки в зеркале, выберите подходящую палитру и посмотрите браслеты под цвет глаз.",
              "qs": ["eye", "eye2"]},
     "style": {"name": "Стиль", "brand": "dd", "emoji": "🤍",
               "text": "Рассмотрите украшения и примеры стилей и выберите то, что вы с удовольствием носили бы сами. Правильных ответов нет.",
               "qs": ["style", "metal"]},
-    "aroma": {"name": "Аромат", "brand": "ember", "emoji": "💙",
+    "aroma": {"image": "assets/stations/aroma.jpg", "name": "Аромат", "brand": "ember", "emoji": "💙",
               "text": "Попробуйте четыре аромата на бумажных полосках и выберите самый приятный.",
               "qs": ["aroma"]},
-    "quiz": {"name": "Квиз", "brand": "dd", "emoji": "🤍",
+    "quiz": {"image": "assets/stations/quiz.jpg", "name": "Квиз", "brand": "dd", "emoji": "🤍",
              "text": "Квиз о брендах и Новом годе проходит вживую. В конце ответьте здесь на три личных вопроса.",
              "qs": ["ny", "gift", "word"]}
   },
